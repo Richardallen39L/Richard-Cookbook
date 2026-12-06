@@ -215,8 +215,8 @@ const makeName=h=>{const d=new Date(h.start),b=d.getFullYear()+'-'+pad(d.getMont
 function rebuild(){Object.keys(D).forEach(k=>delete D[k]);names=[];Store.keys('recipes/').filter(p=>p.endsWith('.json')).forEach(p=>{const r=Store.get(p);if(r&&r.name){D[r.name]=r;names.push(r.name)}});names.sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
  if(!D[cur])cur=names[0]||'';run=Store.get('run.json')||null}
 function renderEmpty(){$('#nav').innerHTML='';
- const s=stat,msg=s==='loading'?'Loading from Drive\u2026':s==='signin'?'Sign in to Google to load your cheese recipes.':'No cheese recipes yet.';
- $('#app').innerHTML=`<div class="card"><h2>Cheese</h2><p>${msg}</p>${s==='signin'?'<p><button class="b" id="cb-si">Sign in with Google</button></p>':''}${s==='loading'?'':`<p><button class="b" id="cb-legacy">Bring in my recipes from Cheese Book</button></p><p class="help">Copies the recipes, notes and saved makes from the Cheese Book folder in your Drive into this app. Nothing in Cheese Book is changed or deleted.</p><p><label class="b o" style="display:inline-block">Or start from a recipe file<input type="file" id="cb-seed" accept=".json,application/json" style="display:none"></label></p>`}</div>`;
+ const s=stat,msg=s==='loading'?'Still loading from Drive'+(typeof pullProg==='string'?pullProg:'')+'\u2026 you can bring in your Cheese Book recipes below meanwhile, or wait.':s==='signin'?'Sign in to Google to load your cheese recipes.':'No cheese recipes yet.';
+ $('#app').innerHTML=`<div class="card"><h2>Cheese</h2><p>${msg}</p>${s==='signin'?'<p><button class="b" id="cb-si">Sign in with Google</button></p>':''}${s==='signin'?'':`<p><button class="b" id="cb-legacy">Bring in my recipes from Cheese Book</button></p><p class="help">Copies the recipes, notes and saved makes from the Cheese Book folder in your Drive into this app. Nothing in Cheese Book is changed or deleted.</p><p><label class="b o" style="display:inline-block">Or start from a recipe file<input type="file" id="cb-seed" accept=".json,application/json" style="display:none"></label></p>`}</div>`;
  const si=document.getElementById('cb-si');if(si)si.onclick=()=>{Drive.signIn().then(()=>syncNow()).catch(()=>{})};
  const lg=document.getElementById('cb-legacy');if(lg)lg.onclick=importLegacy;
  const sf=document.getElementById('cb-seed');if(sf)sf.onchange=async e=>{const f=e.target.files[0];if(f)importSeed(await f.text())}}
@@ -233,5 +233,6 @@ async function importLegacy(){
   rebuild();render();toast('Brought in '+done+' file(s) from Cheese Book'+(L.length-todo.length?' ('+(L.length-todo.length)+' already here)':'')+(bad?', '+bad+' could not be read':''),!!bad)
  }catch(e){toast('Cheese Book import: '+(e.message||e),true)}}
 function show(){rebuild();render()}
-return {show,newRecipe,importLegacy,rebuild};
+function refreshIfEmpty(){if(active()&&!names.length)show()}
+return {refreshIfEmpty,show,newRecipe,importLegacy,rebuild};
 })(Store, Drive);

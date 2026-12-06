@@ -30,7 +30,7 @@ const SR = () => S.recipes.filter(r => collOf(r) === 'sausage');
 const scaleState = {};      // per-recipe scaling, kept in memory only
 let dirty = false;
 
-const VERSION = '5.2.0';
+const VERSION = '5.2.1';
 const CFG=window.RECIPE_CFG||{clientId:''};
 const dev=(location.hash.match(/dev=(\w+)/)||[])[1]||'main';
 const SimDrive={async _w(){if(localStorage.getItem('sim:offline'))throw new Error('offline');await new Promise(r=>setTimeout(r,20))},
@@ -160,7 +160,7 @@ const Drive=CFG.clientId?GoogleDrive:SimDrive;
 const FS={},Q=[];let busy=false,stat='loading';
 try{const c=JSON.parse(localStorage.getItem('rc2:c:'+dev));if(c){Object.assign(FS,c.F);Q.push(...c.Q)}}catch(e){}
 const persist=()=>{try{localStorage.setItem('rc2:c:'+dev,JSON.stringify({F:FS,Q}))}catch(e){}};
-const setStat=s=>{stat=s;const e=document.getElementById('sync');if(e)e.textContent=({synced:'\u25CF Synced'+(Drive===SimDrive?' (test)':''),signin:'\u25CB Tap here to sign in to Google Drive',loading:'Loading from Drive\u2026',saving:'Saving\u2026',offline:'\u25CB Offline, '+Q.length+' waiting to save',warn:'\u25B2 Synced, '+pullErr.length+' file(s) unreadable (tap for details)'})[s]||s;if(e)e.style.cursor='pointer';if(window.__rbReady&&typeof needWelcome==='function'&&needWelcome())renderWelcome()};
+const setStat=s=>{stat=s;const e=document.getElementById('sync');if(e)e.textContent=({synced:'\u25CF Synced'+(Drive===SimDrive?' (test)':''),signin:'\u25CB Tap here to sign in to Google Drive',loading:'Loading from Drive\u2026',saving:'Saving\u2026',offline:'\u25CB Offline, '+Q.length+' waiting to save',warn:'\u25B2 Synced, '+pullErr.length+' file(s) unreadable (tap for details)'})[s]||s;if(e)e.style.cursor='pointer';if(window.__rbReady&&typeof needWelcome==='function'&&needWelcome())renderWelcome();try{if(V&&V.page==='cheese')Cheese.refreshIfEmpty()}catch(e){}};
 const isJ=p=>p.endsWith('.json');
 const Store={get:p=>FS[p]?FS[p].v:undefined,keys:pre=>Object.keys(FS).filter(k=>k.startsWith(pre)),
  put(p,v){FS[p]={v,m:Date.now()};const i=Q.findIndex(q=>q.p===p);if(i>=0)Q.splice(i,1);Q.push({p,op:'put'});persist();flushQ();catHook(p)},
