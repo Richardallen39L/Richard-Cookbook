@@ -13,9 +13,9 @@
   };
   const BY_LV = { go: 'Start a live make now: timers, readings and alarms', live: 'Go back to the live make', plan: 'Show the plan instead of the live make', logs: 'Notes and results from earlier makes of this cheese',
     cal: 'Add the ageing dates to your Google Calendar', calrm: 'Take this make\u2019s ageing dates out of Google Calendar', rep: 'Download a printable report of this make', dat: 'Download the raw data of this make',
-    done: 'Tick this step off and move to the next', ext: 'Give this step five more minutes', pause: 'Pause the clocks', resume: 'Carry on after a pause', undo: 'Un-tick the last step', cancel: 'Stop this make without saving it', save: 'Save this make and its notes' };
+    del: 'Delete this saved make, its report and its calendar dates', done: 'Tick this step off and move to the next', ext: 'Give this step five more minutes', pause: 'Pause the clocks', resume: 'Carry on after a pause', undo: 'Un-tick the last step', cancel: 'Stop this make without saving it', save: 'Save this make and its notes' };
   const BY_TEXT = [
-    [/^Start make now/i, 'Start a live make now: timers, readings and alarms'], [/^Edit recipe/i, 'Edit this recipe'], [/^Duplicate/i, 'Make a copy of this recipe that you can change'], [/^Print chart/i, 'Print the timeline chart'],
+    [/^Start make now/i, 'Start a live make now: timers, readings and alarms'], [/^Edit recipe/i, 'Edit this recipe'], [/^Duplicate/i, 'Make a copy of this recipe that you can change'], [/^Delete this make/i, 'Delete this saved make, its report and its calendar dates'], [/^Print chart/i, 'Print the timeline chart'],
     [/^Print checksheet/i, 'Print a sheet to tick off while you make it'], [/^Check logs/i, 'Notes and results from earlier makes'], [/^Save$/i, 'Save your changes'], [/^Cancel$/i, 'Leave without saving'],
     [/^Done$/i, 'Tick this step off and move to the next'], [/^\+ ?Add ingredient/i, 'Add a row to the ingredient list'], [/^\+ ?Add step|^\+ ?Step below/i, 'Add a step'], [/^\+ ?Stage/i, 'Add a maturing stage'],
     [/^Details/i, 'Show or hide the detail behind weight, salt and fat'], [/^Reset$/i, 'Back to the recipe\u2019s own amounts'], [/^Use as the recipe/i, 'Make these scaled amounts the saved recipe'], [/^Past make/i, 'Record a make you did earlier'],
