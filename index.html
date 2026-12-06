@@ -236,8 +236,85 @@ header.top{flex:none;background:var(--hdr1);border-bottom:1px solid var(--line)}
 .sumbar.compact .sigwarn{font-size:0}.sumbar.compact .sigwarn::before{content:"⚠ not all counted";font-size:calc(13.5px*var(--ts,1));color:var(--warn)}
 .sumbar:not(.compact){flex-direction:column;align-items:stretch;gap:4px}
 .sumbar:not(.compact) #sum-more{align-self:flex-start;margin-left:0}
-#cheese-frame{display:none;flex:1;border:0;width:100%;height:100%;background:#0f2a4a}
-#app.cheese #cheese-frame{display:block}#app.cheese aside,#app.cheese #main{display:none}
+/* ---- Cheese tab (from Cheese Book 3.0.0) ---- */
+.cb{--ink:#10243d;--navy:#12355b;--blue:#1f5fa8;--mid:#7fb0e3;--pale:#e8f0fa;--line:#c9d8ec;--bg:#f6f9fd}
+.cb *{box-sizing:border-box}
+.cb{margin:0;font:15px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+.cb h1,.cb h2,.cb h3{font-family:Georgia,"Iowan Old Style",serif;font-weight:600;margin:0}
+.cb .bar{display:flex;flex-wrap:wrap;gap:14px;align-items:end;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:12px 0}
+.cb label{display:flex;flex-direction:column;font-size:12px;color:#456;gap:3px}
+.cb input,.cb select{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.cb button.b{background:var(--blue);color:#fff;border:0;padding:9px 14px;border-radius:6px;font:inherit;cursor:pointer}
+.cb button.b.o{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+.cb .sum{display:flex;gap:26px;flex-wrap:wrap;margin:6px 0 12px}
+.cb .sum b{display:block;font-family:Georgia,serif;font-size:20px;color:var(--navy)}
+.cb table{border-collapse:collapse;width:100%;background:#fff}
+.cb th,.cb td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cb th{font-size:12px;color:#456;background:var(--pale)}
+.cb td.n{color:#789;width:28px}
+.cb .chip{display:inline-block;min-width:78px;text-align:center;padding:2px 8px;border-radius:12px;font-size:12px;cursor:pointer;border:1px solid var(--blue);user-select:none}
+.cb .H{background:var(--blue);color:#fff}
+.cb .C{background:var(--mid);border-color:var(--mid);color:var(--ink)}
+.cb .F{background:#fff;color:var(--blue)}
+.cb .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cb .box{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0}
+.cb .box h3{font-size:16px;margin-bottom:6px}
+.cb .par td{color:#567}
+.cb details>summary{cursor:pointer;padding:3px 0}
+.cb details.box>summary{padding:0}
+.cb .nt{margin:6px 0}
+.cb svg{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
+.cb #sheet{display:none}
+@media(max-width:760px){.cb .cols{grid-template-columns:1fr}}
+.cb .card{background:#fff;border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:10px;padding:14px 18px 16px;margin:0 0 16px}
+.cb .card h2{font-size:19px;margin:0 0 8px}
+.cb .rhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 6px}
+.cb .rhead .actions{display:flex;gap:8px}
+.cb .help{font-size:13px;color:#567;margin:4px 0 8px}
+.cb .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 16px}
+.cb label.f{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#456}
+.cb label.f input{font-size:15px;text-transform:none;letter-spacing:0}
+.cb .edflags{display:flex;gap:30px;flex-wrap:wrap;margin:0 0 14px;padding:11px 16px;background:var(--pale);border:1px solid var(--blue);border-radius:9px}
+.cb .edflags label.chk{flex-direction:row;align-items:center;gap:10px;font-size:17px;font-weight:600;color:inherit;cursor:pointer}
+.cb .edflags input{width:22px;height:22px;margin:0;cursor:pointer}
+.cb .edcure{margin:0 0 14px;padding:10px 16px 4px;background:#fdf1e3;border:1px solid #e0a65c;border-left:7px solid #d9822b;border-radius:9px}
+.cb .edcure h3{margin:0 0 8px;font-size:19px;color:#9a5a12}
+.cb table.edit{background:none}
+.cb table.edit td,.cb table.edit th{padding:3px 4px;border:none;background:none}
+.cb table.edit th{font-size:12px;color:#456}
+.cb table.edit td.mv{white-space:nowrap;width:1%}
+.cb textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);width:100%;resize:vertical}
+.cb button.mvb{border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:5px;padding:2px 6px;margin:0 1px;cursor:pointer;font-size:12px}
+.cb button.b.sm{padding:4px 9px;font-size:13px}
+.cb button.lnk{background:none;border:0;color:var(--blue);cursor:pointer;padding:0;font:inherit;font-size:13px;text-decoration:underline}
+.cb .steps .st{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cb .steps .st:last-child{border-bottom:0}
+.cb .steps .st.brk{background:var(--pale);border-radius:8px;padding-left:6px;padding-right:6px}
+.cb .st .mv{display:flex;flex-direction:column;gap:3px;padding-top:2px}
+.cb .st .no{width:24px;color:#789;padding-top:7px;text-align:right}
+.cb .st .sb{flex:1;min-width:0}
+.cb .st .sb textarea+textarea{margin-top:5px}
+.cb .st .meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:6px}
+.cb .st .meta label{flex-direction:row;align-items:center;gap:5px;font-size:13px;color:#456}
+.cb .st .meta input,.cb .st .meta select{padding:3px 6px}
+@media print{.cb .bar,.cb .noprint{display:none}
+.cb{background:#fff}
+body.pc .cb #tbl,body.pc .cb #sheet{display:none}
+body.ps .cb #chartbox,body.ps .cb #tbl,body.ps .cb .box{display:none}
+body.ps .cb #sheet{display:block}}
+.cb{--ink:#eaf1fb;--navy:#cfe3ff;--blue:#3b82d0;--mid:#4a79b0;--pale:#1a4373;--line:#2d5a8c;--bg:#0f2a4a;color:#eaf1fb;font-size:calc(16px*var(--ts,1))}
+.cb .card,.cb .box,.cb table,.cb .bar{background:#12355b;border-color:#2d5a8c}
+.cb label,.cb th,.cb td.n,.cb .st .no,.cb .par td,.cb .help,.cb label.f{color:#a9bdd6}.cb th{background:#1a4373}
+.cb input,.cb select,.cb textarea{background:#0c2441;color:#eaf1fb;border:1px solid #2d5a8c;border-radius:6px}
+.cb button.b{background:#3b82d0;color:#fff}.cb button.b.o,.cb button.mvb,.cb .F{background:#12355b;color:#8cc3ff;border:1px solid #3b82d0}.cb button.lnk{color:#8cc3ff}
+.cb .C{color:#0f2a4a}.cb .H{color:#fff}.cb .sum b,.cb h1,.cb h2,.cb h3,.cb td,.cb p{color:#eaf1fb}
+.cb svg{background:#f4f8fd;color:#10243d}
+.cb .edcure{background:#4a3510;border:1px solid #a8742a}.cb .edcure h3{color:#ffc266}
+#list button[data-k]{display:block;width:100%;text-align:left;padding:12px;border:0;background:none;color:var(--ink);font:inherit;border-radius:6px;cursor:pointer}
+#list button[data-k].on{background:var(--accent-soft);font-weight:600}
+#app.cheese .tools{display:none}
+@media print{.cb svg,.cb .C,.cb .H,.cb .F{color:inherit}.cb,.cb p,.cb td,.cb th,.cb h1,.cb h2,.cb h3,.cb label,.cb .sum b{color:#10243d}.cb .card,.cb .box,.cb table,.cb th{background:#fff}}
+
 .xq{margin-left:auto}
 .btn.on:not(.tab){background:var(--accent);color:#fff;border-color:var(--accent)}
 
@@ -280,7 +357,8 @@ header.top{flex:none;background:var(--hdr1);border-bottom:1px solid var(--line)}
       <button class="mi" data-settings="org">Tabs and categories</button>
       <button class="mi" data-settings="salt">Salt and fat targets</button>
       <button class="mi" data-settings="flags">Ingredient flags</button>
-      <button class="mi" data-settings="data">Drive and data</button></div></div>
+      <button class="mi" data-settings="data">Drive and data</button>
+      <button class="mi sep" id="mi-cheese-import">Bring in Cheese Book data</button></div></div>
     <div class="menu" data-menu="help"><button class="mbtn" aria-haspopup="true">Help</button><div class="mpanel" hidden>
       <button class="mi" id="mi-about">About Richard Cookbook</button></div></div>
   </div>
@@ -319,6 +397,7 @@ header.top{flex:none;background:var(--hdr1);border-bottom:1px solid var(--line)}
 <script src="js/import.js"></script>
 <script src="js/pages.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/cheese.js"></script>
 <script src="js/menus.js"></script>
 <script src="js/boot.js"></script>
 </body>

@@ -207,7 +207,7 @@ function planDays(str) {
 function planEvents(x) {
   const pl = (x.cure && x.cure.plan) || {}, a = new Date(x.start), ev = [], pct = x.cure.pct;
   const dt = d => new Date(a.getFullYear(), a.getMonth(), a.getDate() + d, 12);
-  const add = (d, summary, desc) => { const t = dt(d), n = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1, 12); ev.push({ summary, description: desc, start: { date: fmtD(t) }, end: { date: fmtD(n) } }); };
+  const add = (d, summary, desc) => { const t = dt(d), n = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1, 12); ev.push({ summary, description: desc, start: { date: fmtD(t) }, end: { date: fmtD(n) }, colorId: '4' }); };
   const labels = x.cure.saus.map(s => s.l).join(', ');
   planDays(pl.weigh).forEach(d => add(d, 'Weigh: ' + x.name + ' (day ' + d + ')', 'Recipe Book: weigh each sausage (' + labels + ') and add the weights to the saved make. Target is ' + pct + '% of each initial weight.'));
   planDays(pl.turn).forEach(d => add(d, 'Turn: ' + x.name + ' (day ' + d + ')', 'Recipe Book: turn the ' + x.name + ' and tap Log a turn today in the saved make.'));

@@ -30,15 +30,17 @@ const SR = () => S.recipes.filter(r => collOf(r) === 'sausage');
 const scaleState = {};      // per-recipe scaling, kept in memory only
 let dirty = false;
 
-const VERSION = '5.1.0';
+const VERSION = '5.2.0';
 const CFG=window.RECIPE_CFG||{clientId:''};
 const dev=(location.hash.match(/dev=(\w+)/)||[])[1]||'main';
 const SimDrive={async _w(){if(localStorage.getItem('sim:offline'))throw new Error('offline');await new Promise(r=>setTimeout(r,20))},
  async list(){await this._w();return Object.keys(localStorage).filter(k=>k.startsWith('sim:f:')).map(k=>({path:k.slice(6),modified:JSON.parse(localStorage[k]).m}))},
  async get(p){await this._w();return JSON.parse(localStorage.getItem('sim:f:'+p)).t},
  async put(p,t){await this._w();const m=Date.now();localStorage.setItem('sim:f:'+p,JSON.stringify({t,m}));return m},
- async del(p){await this._w();localStorage.removeItem('sim:f:'+p)}};
-const GoogleDrive=(()=>{const SC='https://www.googleapis.com/auth/drive.file',API='https://www.googleapis.com/drive/v3',UP='https://www.googleapis.com/upload/drive/v3',ROOT='Recipe Book Data',SUB=['recipes','notes','reference','makes'];
+ async del(p){await this._w();localStorage.removeItem('sim:f:'+p)},
+ async legacyList(){await this._w();return Object.keys(localStorage).filter(k=>k.startsWith('sim:l:')).map(k=>({path:k.slice(6),id:k.slice(6),m:0}))},
+ async legacyGet(id){await this._w();return localStorage.getItem('sim:l:'+id)}};
+const GoogleDrive=(()=>{const SC='https://www.googleapis.com/auth/drive.file',API='https://www.googleapis.com/drive/v3',UP='https://www.googleapis.com/upload/drive/v3',ROOT='Recipe Book Data',SUB=['recipes','notes','reference','makes','cheese','cheesenotes','cheesemakes'];
  let tok=null,exp=0,tc=null,ids=null,pend=null,ready=null,fid={};
  let tokR=null,expR=0,tcR=null,pendR=null,ffid=null;const SCR='https://www.googleapis.com/auth/drive.readonly';
  async function tokenR(){if(tokR&&Date.now()<expR)return tokR;if(pendR)return pendR.p;await load();
@@ -86,7 +88,15 @@ const GoogleDrive=(()=>{const SC='https://www.googleapis.com/auth/drive.file',AP
   for(const x of SUB){const hits=L.files.filter(f=>f.name.trim().toLowerCase()===x);const id=hits.length?hits[0].id:await mk(x,root);m[x]=id;all[id]=x;nm[id]=hits.length?hits[0].name:x;hits.forEach(h=>{all[h.id]=x;nm[h.id]=h.name})}
   m.all=all;m.nm=nm;return ids=m})().finally(()=>{fp=null}))}
  const split=p=>{const i=p.lastIndexOf('/');return[i<0?'':p.slice(0,i),p.slice(i+1)]};
- return{async init(){try{await load()}catch(e){}},
+ async function legacyList(rootName){const F="mimeType='application/vnd.google-apps.folder'",enc2=encodeURIComponent;
+  const r=await jq(`${API}/files?q=${enc2("name='"+rootName+"' and "+F+" and trashed=false")}&fields=files(id,createdTime)&orderBy=createdTime&pageSize=10`);const out=[];
+  const page=async q=>{let pt='',all=[];do{const j=await jq(`${API}/files?q=${enc2(q)}&fields=nextPageToken,files(id,name,mimeType,modifiedTime)&pageSize=1000${pt?'&pageToken='+pt:''}`);all=all.concat(j.files||[]);pt=j.nextPageToken||''}while(pt);return all};
+  for(const root of r.files.map(f=>f.id)){for(const f of await page("'"+root+"' in parents and trashed=false")){
+    if(f.mimeType==='application/vnd.google-apps.folder'){const sub=f.name.trim().toLowerCase();for(const g of await page("'"+f.id+"' in parents and trashed=false"))if(g.mimeType!=='application/vnd.google-apps.folder')out.push({path:sub+'/'+g.name,id:g.id,m:Date.parse(g.modifiedTime)})}
+    else out.push({path:f.name,id:f.id,m:Date.parse(f.modifiedTime)})}}
+  return out}
+ async function legacyGet(id){return (await api(`${API}/files/${id}?alt=media`)).text()}
+ return{legacyList,legacyGet,async init(){try{await load()}catch(e){}},
   warm(){if(!(tok&&Date.now()<exp)&&tc)token().catch(()=>{})},
   renew(){   // called from a tap, where the browser allows Google's small sign-in window: renews a token that has run out or is about to
    let ever=false;try{ever=!!(localStorage.getItem('rc2:tok')||localStorage.getItem(HK))}catch(e){}

@@ -1,5 +1,5 @@
 'use strict';
-$('#b-new').onclick = async () => { if (V.coll === 'cheese') { const w = cheeseWin(); if (w) w.document.getElementById('newb').click(); return; } if (dirty && !(await confirmBox('<h3>Discard your changes?</h3>', 'Discard', true))) return; if (V.coll === 'notes') newNote(); else newRecipe(); };
+$('#b-new').onclick = async () => { if (V.coll === 'cheese') { Cheese.newRecipe(); return; } if (dirty && !(await confirmBox('<h3>Discard your changes?</h3>', 'Discard', true))) return; if (V.coll === 'notes') newNote(); else newRecipe(); };
 $('#b-salt').onclick = () => { V.fromSearch = false; V.salt.tab = TABIDS.has(V.coll) && V.coll !== 'notes' ? V.coll : 'sausage'; go('salt'); };
 $('#b-fat').onclick = () => { V.fromSearch = false; V.fat.tab = TABIDS.has(V.coll) && V.coll !== 'notes' ? V.coll : 'all'; go('fat'); };
 $('#b-ranges').onclick = () => go('ranges');
@@ -9,12 +9,12 @@ $('#b-settings').onclick = () => go('settings');
 (function () {
   const app = $('#app'), set = c => { app.classList.toggle('nc', c); try { localStorage.setItem('rc:nav', c ? '1' : '0'); } catch (e) {} };
   let c = false; try { c = localStorage.getItem('rc:nav') === '1'; } catch (e) {}
-  set(c); $('#b-nav').onclick = () => { if (V.coll === 'cheese') { const w = cheeseWin(); if (w) w.document.getElementById('navb').click(); } else set(!app.classList.contains('nc')); };
+  set(c); $('#b-nav').onclick = () => set(!app.classList.contains('nc'));
 })();
 $('#b-quit').onclick = async () => {
   if (dirty && !confirm('You have unsaved changes on this page. Quit anyway?')) return;
   const t0 = Date.now();
-  while ((Q.length || busy || cheesePending()) && stat !== 'signin' && stat !== 'offline' && Date.now() - t0 < 8000) { if (!busy) flushQ(); try { cheeseWin().eval('flush()'); } catch (e) {} await new Promise(r => setTimeout(r, 300)); }
+  while ((Q.length || busy) && stat !== 'signin' && stat !== 'offline' && Date.now() - t0 < 8000) { if (!busy) flushQ(); await new Promise(r => setTimeout(r, 300)); }
   if (Q.length && !confirm(Q.length + ' change(s) are not saved to Drive yet. They stay on this device and are sent next time. Quit anyway?')) return;
   dirty = false;
   const left = Q.length;

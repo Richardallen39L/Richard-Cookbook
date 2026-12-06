@@ -139,10 +139,5 @@ function renderNoteList() {
 
 
 
-/* ====================== cheese tab: Cheese Book 3.0.0 runs in its own frame (cheese/index.html) ====================== */
-const cheeseWin = () => { const f = $('#cheese-frame'); try { return f && f.contentWindow; } catch (e) { return null; } };
-const cheesePending = () => { const w = cheeseWin(); try { return w ? w.eval('Q.length+(busy?1:0)') : 0; } catch (e) { return 0; } };
-function renderCheese() {
-  const app = $('#app'); app.classList.add('cheese');
-  if (!$('#cheese-frame')) { const f = document.createElement('iframe'); f.id = 'cheese-frame'; f.title = 'Cheese'; f.src = 'cheese/index.html'; app.appendChild(f); }
-}
+/* cheese tab: see cheese.js */
+function renderCheese() { Cheese.show(); }
