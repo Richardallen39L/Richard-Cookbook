@@ -1,9 +1,10 @@
-Richard Cookbook 5.2.1  (shell and UI kit)
+Richard Cookbook 5.3.0  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.3.0: cheese recipes are ordinary records in the shared recipe list (so Search and backups include them); hover tips on buttons.
   5.2.0: the Cheese tab is part of the app (js/cheese.js): one Google sign-in, one Drive folder tree, one sync.
   Cheese data lives in Recipe Book Data/cheese, cheesenotes and cheesemakes (plus cheese-run.json).
   Settings > Bring in Cheese Book data copies your existing Cheese Book folder in. Nothing there is changed.

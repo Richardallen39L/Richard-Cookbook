@@ -127,7 +127,7 @@ const ambigHint = n => { const h = AMBIG_HINTS.find(x => x[0].test(n)); return h
 /* Every unrecognised ingredient across all recipes, with how many recipes use it. */
 function unkReport() {
   const m = new Map();
-  S.recipes.forEach(r => (r.ingredients || []).forEach(i => {
+  S.recipes.filter(r => r.collection !== 'cheese').forEach(r => (r.ingredients || []).forEach(i => {
     if (!unknownIng(i)) return;
     const k = plain(i.name).toLowerCase().replace(/\s+/g, ' ').trim(); if (!k) return;
     const e = m.get(k) || { name: String(i.name).trim(), recipes: new Map() }; e.recipes.set(r.id, r.name); m.set(k, e);

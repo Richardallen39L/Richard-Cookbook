@@ -5,11 +5,28 @@ const Cheese = (function (RStore, RDrive) {
 const cp = p => p.startsWith('recipes/') ? 'cheese/' + p.slice(8) : p.startsWith('notes/') ? 'cheesenotes/' + p.slice(6) : p.startsWith('makes/') ? 'cheesemakes/' + p.slice(6) : p === 'run.json' ? 'cheese-run.json' : 'cheese-other/' + p;
 const un = q => q.startsWith('cheese/') ? 'recipes/' + q.slice(7) : q.startsWith('cheesenotes/') ? 'notes/' + q.slice(12) : q.startsWith('cheesemakes/') ? 'makes/' + q.slice(12) : q === 'cheese-run.json' ? 'run.json' : q;
 const PFX = ['cheese/', 'cheesenotes/', 'cheesemakes/'];
+/* Cheese recipes are ordinary records in recipes/ (collection 'cheese', with the timed steps, maturing stages and make settings in r.cheese),
+   so Search, the catalogue and backups see them. The engine below still works on its own shape; these two functions convert. */
+const toCheese = r => Object.assign({}, r.cheese, { id: r.id, name: r.name, ing: (r.ingredients || []).map(i => [i.amount, i.unit, i.name]) });
+const toRec = (c, ex) => {
+  const { id, name, ing, ...rest } = c, r = Object.assign({}, ex || {});
+  r.id = ex ? ex.id : newId(); r.name = name; r.collection = 'cheese'; r.category = r.category || '';
+  r.ingredients = (ing || []).map(([q, u, t]) => ({ grp: '', name: String(t || ''), amount: q, unit: u || '', note: '', kind: 'other', salt_frac: null, fat_frac: null }));
+  r.method = (rest.steps || []).map(x => x.t).filter(Boolean).join('\n'); r.cheese = rest;
+  r.source = r.source || ''; r.ref = r.ref || ''; r.notes = r.notes || ''; r.favorite = !!r.favorite; r.salt_class = 'none'; r.salt_basis = 'meat';
+  r.cure_plan = r.cure_plan || { weigh: '', turn: '', ready: '' }; r.cured = false; r.cured_pct = 70; r.deleted = false; r.versions = r.versions || [];
+  r.created_at = r.created_at || nowStr(); r.updated_at = nowStr(); return r;
+};
+const cheeseRecs = () => RStore.keys('recipes/').map(p => RStore.get(p)).filter(r => r && r.collection === 'cheese' && !r.deleted);
+const byNm = n => cheeseRecs().find(r => r.name === n);
+let reloadT = 0;
+const reload = () => { clearTimeout(reloadT); reloadT = setTimeout(() => { try { load(); } catch (e) {} }, 400); };
+const isRec = p => /^recipes\/.+\.json$/.test(p), recName = p => p.slice(8, -5);
 const Store = {
-  get: p => RStore.get(cp(p)),
-  put: (p, v) => RStore.put(cp(p), v),
-  del: p => RStore.del(cp(p)),
-  keys: pre => PFX.concat(['cheese-run.json']).flatMap(x => RStore.keys(x)).map(un).filter(k => k.startsWith(pre))
+  get: p => isRec(p) ? (r => r ? toCheese(r) : undefined)(byNm(recName(p))) : RStore.get(cp(p)),
+  put: (p, v) => { if (isRec(p)) { const ex = (v.id && cheeseRecs().find(r => r.id === v.id)) || byNm(recName(p)); { const stub = ex || { id: newId() }; RStore.put(recPath(stub.id), toRec(v, stub)); v.id = stub.id; } reload(); } else RStore.put(cp(p), v); },
+  del: p => { if (isRec(p)) { const ex = byNm(recName(p)); if (ex) { RStore.del(recPath(ex.id)); reload(); } } else RStore.del(cp(p)); },
+  keys: pre => pre === 'recipes/' ? cheeseRecs().map(r => 'recipes/' + r.name + '.json') : PFX.concat(['cheese-run.json']).flatMap(x => RStore.keys(x)).map(un).filter(k => k.startsWith(pre))
 };
 const Drive = RDrive;
 const D = {};
@@ -77,7 +94,7 @@ function render(){if(!names.length)return renderEmpty();if(run&&run.cheese===cur
  `;
  const g=id=>document.getElementById(id);g('mode').onchange=e=>{s.mode=e.target.value;render()};g('at').onchange=e=>{if(e.target.value){s.at=e.target.value;render()}};g('milk').onchange=e=>{const v=parseFloat(e.target.value);if(v>0){s.milk=v;render()}};
  const pr=k=>{const dt=g('chartdet'),was=dt.open;if(k==='pc')dt.open=true;document.body.className=k;window.print();document.body.className='';dt.open=was};g('chartdet').ontoggle=()=>{s.chartOpen=g('chartdet').open};g('freedet').ontoggle=()=>{s.freeOpen=g('freedet').open};g('pc').onclick=()=>pr('pc');g('ps').onclick=()=>pr('ps');g('own').onchange=e=>Store.put('notes/'+n+'.json',{text:e.target.value});
- if(g('ed'))g('ed').onclick=()=>{s.draft=cl(D[n]);render()};if(g('dup'))g('dup').onclick=()=>{let nn=n+' (copy)',k=2;while(D[nn])nn=n+' (copy '+(k++)+')';const r=cl(D[n]);r.name=nn;r.ord=(D[n].ord??99)+.5+names.filter(x=>x.startsWith(n+' (copy')).length/100;r.log=[];delete r.draft;Store.put('recipes/'+nn+'.json',r);rebuild();cur=nn;localStorage.setItem('rc.cheese.cur',nn);pl(nn).draft=cl(D[nn]);render()};
+ if(g('ed'))g('ed').onclick=()=>{s.draft=cl(D[n]);render()};if(g('dup'))g('dup').onclick=()=>{let nn=n+' (copy)',k=2;while(D[nn])nn=n+' (copy '+(k++)+')';const r=cl(D[n]);r.name=nn;r.ord=(D[n].ord??99)+.5+names.filter(x=>x.startsWith(n+' (copy')).length/100;r.log=[];delete r.draft;delete r.id;Store.put('recipes/'+nn+'.json',r);rebuild();cur=nn;localStorage.setItem('rc.cheese.cur',nn);pl(nn).draft=cl(D[nn]);render()};
  
  }
 function saveDraft(n){const s=pl(n),g=id=>document.getElementById(id);const d=s.draft,er=[],o0=d.steps[0]&&d.steps[0].mise?1:0;d.steps.forEach((x,i)=>{if(!String(x.t||'').trim())er.push('Step '+(i+1-o0)+': needs a description.');if(!x.par&&!(Number.isFinite(x.m)&&x.m>=0))er.push('Step '+(i+1-o0)+': needs a time in minutes (or tick alongside).');if(!ATT[x.a])er.push('Step '+(i+1-o0)+': needs an attendance level.')});
@@ -226,13 +243,18 @@ function importSeed(text){try{const j=JSON.parse(text),L=Array.isArray(j)?j:j.re
 async function importLegacy(){
  if(!RDrive.legacyList){toast('This needs Google Drive.',true);return}
  try{toast('Looking in the Cheese Book folder\u2026');const L=await RDrive.legacyList('Cheese Book');
-  const todo=L.filter(f=>/^(recipes|notes|makes)\//.test(f.path)||f.path==='run.json').filter(f=>RStore.get(cp(f.path))===undefined);
+  const todo=L.filter(f=>/^(recipes|notes|makes)\//.test(f.path)||f.path==='run.json').filter(f=>/^recipes\//.test(f.path)?!byNm(f.path.slice(8,-5)):RStore.get(cp(f.path))===undefined);
   if(!L.length){toast('No Cheese Book folder was found. It may need the same Google account.',true);return}
   let done=0,bad=0;const q=todo.slice();
-  await Promise.all([0,1,2,3].map(async()=>{while(q.length){const f=q.shift();try{const t=await RDrive.legacyGet(f.id);const dest=cp(f.path);RStore.put(dest,dest.endsWith('.json')?JSON.parse(t):t);done++;if(done%10===0)toast('Brought in '+done+' of '+todo.length+'\u2026')}catch(e){bad++}}}));
+  await Promise.all([0,1,2,3].map(async()=>{while(q.length){const f=q.shift();try{const t=await RDrive.legacyGet(f.id);if(/^recipes\//.test(f.path)){const c=JSON.parse(t);if(c&&c.name&&!byNm(c.name)){delete c.id;Store.put('recipes/'+c.name+'.json',c)}}else{const dest=cp(f.path);RStore.put(dest,dest.endsWith('.json')?JSON.parse(t):t)}done++;if(done%10===0)toast('Brought in '+done+' of '+todo.length+'\u2026')}catch(e){bad++}}}));
   rebuild();render();toast('Brought in '+done+' file(s) from Cheese Book'+(L.length-todo.length?' ('+(L.length-todo.length)+' already here)':'')+(bad?', '+bad+' could not be read':''),!!bad)
  }catch(e){toast('Cheese Book import: '+(e.message||e),true)}}
-function show(){rebuild();render()}
+function migrateOld(){   // 5.2.x kept cheese recipes in the cheese folder; copy any not yet in the shared list (the old files are left alone)
+ if(stat==='loading'||stat==='signin')return 0;let n=0;const have=new Set(cheeseRecs().map(r=>r.name));
+ RStore.keys('cheese/').filter(p=>p.endsWith('.json')).forEach(p=>{const c=RStore.get(p);if(c&&c.name&&!have.has(c.name)&&!RStore.keys('recipes/').some(k=>{const r=RStore.get(k);return r&&String(r.name).toLowerCase()===c.name.toLowerCase()})){const cc=Object.assign({},c);delete cc.id;Store.put('recipes/'+c.name+'.json',cc);have.add(c.name);n++}});
+ if(n)toast('Moved '+n+' cheese recipe(s) into the shared recipe list');return n}
+function select(n){if(n){cur=n;try{localStorage.setItem('rc.cheese.cur',n)}catch(e){}}}
+function show(){migrateOld();rebuild();render()}
 function refreshIfEmpty(){if(active()&&!names.length)show()}
-return {refreshIfEmpty,show,newRecipe,importLegacy,rebuild};
+return {select,refreshIfEmpty,show,newRecipe,importLegacy,rebuild};
 })(Store, Drive);

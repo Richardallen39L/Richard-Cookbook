@@ -30,7 +30,7 @@ const SR = () => S.recipes.filter(r => collOf(r) === 'sausage');
 const scaleState = {};      // per-recipe scaling, kept in memory only
 let dirty = false;
 
-const VERSION = '5.2.1';
+const VERSION = '5.3.0';
 const CFG=window.RECIPE_CFG||{clientId:''};
 const dev=(location.hash.match(/dev=(\w+)/)||[])[1]||'main';
 const SimDrive={async _w(){if(localStorage.getItem('sim:offline'))throw new Error('offline');await new Promise(r=>setTimeout(r,20))},
@@ -331,12 +331,12 @@ function exportData() {
 function importAll(ex) {
   if (!ex || (ex.format !== 'SausageBook export' && ex.format !== 'RecipeBook export')) throw new Error('this is not a Recipe Book export file');
   const del = [], put = [], skipped = { cheese: 0 };
-  Store.keys('recipes/').concat(Store.keys('notes/'), Store.keys('reference/')).forEach(p => del.push(p));
+  const hasCheese = (ex.recipes || []).some(r => (r.collection || '') === 'cheese');
+  Store.keys('recipes/').filter(p => hasCheese || (Store.get(p) || {}).collection !== 'cheese').concat(Store.keys('notes/'), Store.keys('reference/')).forEach(p => del.push(p));
   const seen = new Set(), used = new Set();
   const uid = want => { let i = (typeof want === 'number' && want > 0 && !used.has(want)) ? want : newId(); while (used.has(i)) i = newId(); used.add(i); return i; };
   const t = nowStr();
   for (const r0 of (ex.recipes || [])) {
-    if ((r0.collection || '') === 'cheese') { skipped.cheese++; continue; }
     const r = normRecipe(clone(r0)); const k = r.name.toLowerCase(); if (seen.has(k)) continue; seen.add(k);
     r.id = uid(r0.id); r.created_at = t; r.updated_at = r0.updated_at || t; r.deleted = false; r.versions = [];
     put.push([recPath(r.id), r]);

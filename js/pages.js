@@ -211,10 +211,11 @@ function sfDraw() {
   }).join('') || '<div class="empty">Nothing matches. Try fewer words or clear a filter.</div>';
 }
 function sfCatOptions() {
-  const f = V.sf, st = new Set(); tabList().forEach(t => { if (f.tabs[t.id] !== false) categoriesFor(t.id).forEach(c => st.add(c)); });
+  const f = V.sf, st = new Set(); searchTabs().forEach(t => { if (f.tabs[t.id] !== false) categoriesFor(t.id).forEach(c => st.add(c)); });
   const cats = Array.from(st).sort((a, b) => a.localeCompare(b)); if (f.cat && !st.has(f.cat)) f.cat = '';
   return '<option value="">Any category</option>' + cats.map(c => '<option value="' + esc(c) + '" ' + (c === f.cat ? 'selected' : '') + '>' + esc(c) + '</option>').join('');
 }
+const searchTabs = () => tabList().concat([{ id: 'cheese', label: 'Cheese', emoji: '🧀' }]);
 function renderSearch() {
   const m = $('#main'), f = V.sf;
   const chk = (id, label, on) => '<label class="chk"><input type="checkbox" id="' + id + '" ' + (on ? 'checked' : '') + '> ' + label + '</label>';
@@ -224,7 +225,7 @@ function renderSearch() {
   <div class="card">
     <label class="f">Words<input id="sf-q" value="${esc(f.q)}" placeholder="e.g. venison pie, or &quot;red wine&quot; -vinegar" autocomplete="off" spellcheck="false"></label>
     <div class="sfrow"><span class="lbl">Look in</span>${chk('sf-in-name', 'names and categories', f.inName)}${chk('sf-in-ing', 'ingredients', f.inIng)}${chk('sf-in-method', 'method', f.inMethod)}${chk('sf-in-notes', 'notes and file names', f.inNotes)}</div>
-    <div class="sfrow"><span class="lbl">Tabs</span>${tabList().map(t => chk('sf-tab-' + t.id, esc((t.emoji ? t.emoji + ' ' : '') + t.label), f.tabs[t.id] !== false)).join('')}${chk('sf-notes', '📝 Notes', f.notes)}</div>
+    <div class="sfrow"><span class="lbl">Tabs</span>${searchTabs().map(t => chk('sf-tab-' + t.id, esc((t.emoji ? t.emoji + ' ' : '') + t.label), f.tabs[t.id] !== false)).join('')}${chk('sf-notes', '📝 Notes', f.notes)}</div>
     <div class="sfgrid">
       <label class="f">Category<select id="sf-cat">${sfCatOptions()}</select></label>
       <label class="f">Must contain ingredients<input id="sf-has" value="${esc(f.has)}" placeholder="e.g. garlic, lemon" autocomplete="off"></label>
@@ -243,7 +244,7 @@ function renderSearch() {
   bind('#sf-q', 'q'); bind('#sf-in-name', 'inName', 'c'); bind('#sf-in-ing', 'inIng', 'c'); bind('#sf-in-method', 'inMethod', 'c'); bind('#sf-in-notes', 'inNotes', 'c');
   bind('#sf-notes', 'notes', 'c'); bind('#sf-cat', 'cat'); bind('#sf-has', 'has'); bind('#sf-not', 'not'); bind('#sf-salt', 'salt'); bind('#sf-fat', 'fat'); bind('#sf-sort', 'sort');
   bind('#sf-smin', 'saltMin'); bind('#sf-smax', 'saltMax'); bind('#sf-fmin', 'fatMin'); bind('#sf-fmax', 'fatMax'); bind('#sf-fav', 'fav', 'c');
-  tabList().forEach(t => { const el = $('#sf-tab-' + t.id); el.onchange = () => { f.tabs[t.id] = el.checked; $('#sf-cat').innerHTML = sfCatOptions(); sfDraw(); }; });
+  searchTabs().forEach(t => { const el = $('#sf-tab-' + t.id); el.onchange = () => { f.tabs[t.id] = el.checked; $('#sf-cat').innerHTML = sfCatOptions(); sfDraw(); }; });
   $('#sf-clear').onclick = () => { V.sf = SF_DEFAULT(); renderSearch(); $('#sf-q').focus(); };
   $('#sf-res').onclick = e => {
     const a = e.target.closest('a[data-id],a[data-note]'); if (!a) return; V.fromSearch = true;

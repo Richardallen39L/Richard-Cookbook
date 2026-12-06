@@ -51,6 +51,7 @@ function render() {
   navRecord();
   renderTabs(); renderList();
   const m = $('#main'); m.scrollTop = 0; m.style.removeProperty('--cat'); m.classList.remove('savedmake');
+  if (V.page === 'recipe' && V.id) { const rr = recipeById(V.id); if (rr && rr.collection === 'cheese') { V.coll = 'cheese'; V.page = 'cheese'; Cheese.select(rr.name); } }
   if (V.coll === 'cheese' && V.page === 'recipe') V.page = 'cheese';
   $('#app').classList.toggle('cheese', V.page === 'cheese');
   ({ cheese: renderCheese, recipe: renderRecipe, new: renderNew, refs: renderRefs, salt: renderSalt, ranges: renderRanges, settings: renderSettings, note: renderNote, search: renderSearch, fat: renderFat }[V.page] || renderRecipe)();
@@ -140,4 +141,4 @@ function renderNoteList() {
 
 
 /* cheese tab: see cheese.js */
-function renderCheese() { Cheese.show(); }
+function renderCheese() { Cheese.show(); if (V.fromSearch) addBackBar(); }
