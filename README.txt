@@ -1,9 +1,11 @@
-Richard Cookbook 5.0.2  (shell and UI kit)
+Richard Cookbook 5.1.0  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
-  Functions are unchanged. The Cheese tab arrives in 5.2.0.
+  Functions are unchanged.
+  5.1.0: the Cheese tab runs Cheese Book 3.0.0 (folder cheese/) inside the app, in the dark theme.
+  It still uses its own Drive folder (Cheese Book) and its own Google sign-in. The shared data model comes later.
 
 Files
   index.html, config.js, manifest.json, sw.js, icon-*.png  - the app

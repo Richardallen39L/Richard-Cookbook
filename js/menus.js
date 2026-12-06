@@ -19,6 +19,6 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
   const via = (a, b) => { $(a).onclick = () => $(b).click(); };
   via('#mi-new', '#b-new'); via('#mi-import', '#b-new'); via('#mi-search', '#b-search'); via('#mi-list', '#b-nav');
-  via('#mi-back', '#nav-back'); via('#mi-fwd', '#nav-fwd'); via('#mi-x', '#b-quit');
+  via('#mi-back', '#nav-back'); via('#mi-fwd', '#nav-fwd');
   $('#mi-about').onclick = () => toast('Richard Cookbook v' + VERSION + ', built on Recipe Book 4.0.0');
 })();

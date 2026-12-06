@@ -19,7 +19,8 @@ function startView() {
   let c = null, last = null; try { c = localStorage.getItem('rc.coll'); } catch (e) {}
   V.coll = COLLS.some(x => x[0] === c) ? c : 'sausage'; V.page = 'recipe';
   try { last = localStorage.getItem('rc.last.' + V.coll); } catch (e) {}
-  if (V.coll === 'notes') { V.page = 'note'; V.noteId = (S.notes[0] || {}).id || null; }
+  if (V.coll === 'cheese') V.page = 'cheese';
+  else if (V.coll === 'notes') { V.page = 'note'; V.noteId = (S.notes[0] || {}).id || null; }
   else { const lr = last && recipeById(+last); V.id = lr && collOf(lr) === V.coll ? lr.id : (S.recipes.find(r => collOf(r) === V.coll) || {}).id || null; }
 }
 let lastPull = 0;
