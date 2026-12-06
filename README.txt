@@ -1,4 +1,4 @@
-Richard Cookbook 5.0.0  (shell and UI kit)
+Richard Cookbook 5.0.2  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),

@@ -1,4 +1,5 @@
 'use strict';
+const sumOpen = () => { try { return localStorage.getItem('rc:sum') === '1'; } catch (e) { return false; } };
 /* ====================== recipe view ====================== */
 function scalable(r) {   // ingredient names that have a weight we can scale by
   const seen = [];
@@ -47,8 +48,8 @@ function renderRecipe() {
         <button class="btn small" id="a-hist">History</button>
         <button class="btn small danger" id="a-del">Delete</button>
       </div>
-      <div class="saltline" id="wtline"></div><div class="saltline" id="saltline"></div><div class="saltline" id="fatline"></div><div class="saltline" id="upfline" style="display:none"></div>
     </div>
+    <div class="sumbar ${sumOpen() ? '' : 'compact'}" id="sumbar"><div class="saltline" id="wtline"></div><div class="saltline" id="saltline"></div><div class="saltline" id="fatline"></div><div class="saltline" id="upfline" style="display:none"></div><button class="btn small noprint" id="sum-more" title="Show or hide the detail under weight, salt and fat">${sumOpen() ? 'Details ▴' : 'Details ▾'}</button></div>
   </div>
   ${run ? '<div id="mk-bar" class="mvbar noprint"></div>' : ''}
   <div class="mkbtns noprint" ${savedView ? 'hidden' : ''}><button class="btn primary" id="mk-start2" type="button" ${run ? 'disabled' : ''}>☑ Start Make</button> <button class="btn danger" id="mk-cancel2" type="button" ${run ? '' : 'disabled'}>Cancel</button> <button class="btn" id="mk-past" type="button" ${run ? 'disabled' : ''}>Past make…</button></div>
@@ -85,6 +86,7 @@ function renderRecipe() {
   drawAmounts(r);
   bindMake(r0, r, run);
   [['#saltline', 'salt', 'salt'], ['#fatline', 'fat', 'fat']].forEach(([sel, kind, w]) => { const e = $(sel); if (!e) return; e.classList.add('clk'); e.title = 'Click for the detailed ' + w + ' analysis'; e.onclick = () => showAnalysis(r, kind); });
+  $('#sum-more').onclick = () => { const bar = $('#sumbar'), was = bar.classList.contains('compact'); bar.classList.toggle('compact', !was); $('#sum-more').textContent = was ? 'Details ▴' : 'Details ▾'; try { localStorage.setItem('rc:sum', was ? '1' : '0'); } catch (e) {} };
   $('#a-fav').onclick = async () => { const d = clone(r0); d.favorite = !d.favorite; await saveRecipe(r.id, d); };
   $('#a-edit').onclick = () => { V.edit = true; V.draft = clone(r0); dirty = false; renderRecipe(); };
   $('#a-dup').onclick = () => { const d = clone(r0); const taken = new Set(allRecipes().map(x => String(x.name).toLowerCase())); let nn = r.name + ' (copy)', k = 2; while (taken.has(nn.toLowerCase())) nn = r.name + ' (copy ' + (k++) + ')'; d.name = nn; d.id = 0; d.favorite = false; delete d.versions; V.page = 'new'; V.draft = d; dirty = true; render(); };

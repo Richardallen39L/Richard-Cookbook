@@ -16,8 +16,16 @@ $('#b-quit').onclick = async () => {
   const t0 = Date.now();
   while ((Q.length || busy) && stat !== 'signin' && stat !== 'offline' && Date.now() - t0 < 8000) { if (!busy) flushQ(); await new Promise(r => setTimeout(r, 300)); }
   if (Q.length && !confirm(Q.length + ' change(s) are not saved to Drive yet. They stay on this device and are sent next time. Quit anyway?')) return;
-  dirty = false; window.close();
-  setTimeout(() => toast('The browser did not allow Quit to close this window. Close it with the X in the corner (on the tablet, swipe the app away).', true), 500);
+  dirty = false;
+  const left = Q.length;
+  try { window.open('', '_self'); window.close(); } catch (e) {}
+  setTimeout(() => {
+    if (document.getElementById('quit-screen')) return;
+    const o = document.createElement('div'); o.id = 'quit-screen';
+    o.style.cssText = 'position:fixed;inset:0;z-index:999;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px';
+    o.innerHTML = '<h1 style="margin:0;color:var(--title)">Richard Cookbook is closed</h1><p style="max-width:520px;margin:0">' + (left ? left + ' change(s) are kept on this device and will be sent to Drive next time.' : 'Everything is saved.') + ' The browser does not let a page close its own tab, so close this tab or window now (Ctrl+W on a PC; on a tablet swipe the app away).</p><button class="btn primary" id="quit-back">Back to Richard Cookbook</button>';
+    document.body.appendChild(o); $('#quit-back').onclick = () => o.remove();
+  }, 400);
 };
 $('#q').oninput = () => renderList();
 $('#q').onkeydown = e => { if (e.key === 'Enter' && $('#q').value.trim()) { e.preventDefault(); V.sf.q = $('#q').value.trim(); V.fromSearch = false; go('search'); } };
