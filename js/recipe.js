@@ -405,7 +405,7 @@ function refreshRef() {
 }
 function unitSelect(cur) {
   cur = String(cur == null ? '' : cur);
-  const base = Object.keys(units()).concat(['each', 'pinch', 'splash', 'glass', 'clove', 'gal', 'pint', 'm', 'corns', 'bunch']);
+  const base = ['g', 'kg', 'ml', 'l', 'tsp', 'tbsp', 'cup', 'oz', 'lb'].concat(Object.keys(units()), ['each', 'pinch', 'splash', 'glass', 'clove', 'gal', 'pint', 'm', 'corns', 'bunch']);   // 5.8.1: the standard units are always offered
   const list = Array.from(new Set(base)); if (cur && !list.includes(cur)) list.unshift(cur);
   return '<select data-k="unit" style="width:84px"><option value=""' + (cur === '' ? ' selected' : '') + '>(none)</option>' + list.map(c => '<option value="' + esc(c) + '"' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '<option value="__other">Other…</option></select>';
 }
