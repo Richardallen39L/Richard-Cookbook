@@ -1,9 +1,25 @@
-Richard Cookbook 5.5.0  (shell and UI kit)
+Richard Cookbook 5.8.0  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.8.0: AI fill-in (js/aifill.js). The editor shows a Gaps line (missing amounts, method, category; for cheese, step times
+  and maturing stages) with an AI fill in button; after an AI import you are asked. Everything filled in is marked with a yellow
+  star until you change it or click it. Filter: "AI not yet checked". Curing agents: only Cure #1, Cure #2 and saltpetre, on the
+  Sausage & bacon tab, once the recipe's Cure method is set; limits Cure #1+#2 2.5 g/kg meat mixed in, 5 g/kg meat dry rub,
+  15 g/kg water brine; saltpetre 0.18 g/kg (0.3 g/kg meat dry rub). Over a limit: not used, line flagged. No corn or glucose syrup.
+  5.7.1: files holding several recipes: the AI lists them, you tick the ones to import, and each opens as its own draft
+  ("Recipe 2 of 5"), cross-checked against its own part of the file; the Book carries over to the next. Word tables are
+  read a row per line. Without the AI, a warning when a file looks like more than one recipe.
+  5.7.0: AI reading with a cross-check (js/airead.js). With an API key, imports on every tab (Cheese included) are read by the
+  AI (photos and scanned pages directly) and by this device; lines where the two disagree, or that only the AI found, are
+  flagged with both readings. Cheese imports get the written times, temperatures, pH and maturing stages. Reading only:
+  the AI copies what is written and fills nothing in. Settings > AI and Library turns it on or off for this device.
+  5.6.0: Book and Page on every recipe (cheese included), picked from your Library; the recipe shows "From: title, p. 12"
+  and the book's record lists its recipes. Drag and drop (or choose a file, photo or pasted text) on a new cheese and on a note:
+  a cheese file becomes a draft with times, temperatures and pH picked out of the steps; a note links a copy of the file,
+  and can copy its text in.
   5.5.0: Where do I look? (Library tab, or Tools > Where do I look…): type a dish, ingredient, course or theme and the AI ranks
   your books from their records: specialist/regional first, general next, encyclopaedic fallbacks last. No web search, so
   each question costs a fraction of a penny. Without a key (or offline) it falls back to a keyword match and says so.

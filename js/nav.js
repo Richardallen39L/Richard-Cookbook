@@ -93,7 +93,7 @@ function buildFilter(notes) {
   if (notes) { S.notes.forEach(n => { const k = n.kind || ''; cnt[k] = (cnt[k] || 0) + 1; }); cats = Object.keys(cnt); }
   else { S.recipes.forEach(r => { if (collOf(r) === V.coll) cnt[r.category || ''] = (cnt[r.category || ''] || 0) + 1; }); cats = categoriesFor(V.coll); if (cnt[''] && !cats.includes('')) cats.push(''); }
   cats = cats.slice().sort((a, b) => ((a === '') - (b === '')) || a.localeCompare(b));
-  const top = [['all', 'All']]; if (!notes) top.push(['fav', '★ Favourites'], ['bad', V.coll === 'sausage' ? 'Salt out of range' : 'High salt']);
+  const top = [['all', 'All']]; if (!notes) top.push(['fav', '★ Favourites'], ['bad', V.coll === 'sausage' ? 'Salt out of range' : 'High salt'], ['ai', '✦ AI not yet checked']);
   const html = top.map(x => '<option value="' + x[0] + '">' + esc(x[1]) + '</option>').join('') +
     (cats.length ? '<optgroup label="Categories">' + cats.map(c => '<option value="cat:' + esc(c) + '">' + esc(c || 'Uncategorised') + ' (' + (cnt[c] || 0) + ')</option>').join('') + '</optgroup>' : '');
   if (sel.dataset.sig !== html) { sel.innerHTML = html; sel.dataset.sig = html; }
@@ -103,12 +103,14 @@ function buildFilter(notes) {
 function renderList() {
   if (V.coll === 'cheese') { $('#list').innerHTML = ''; $('#count').textContent = ''; return; }
   if (V.coll === 'library') return Library.renderList();
+  $('#q').placeholder = 'Filter this tab… (Enter = search everything)';
   if (V.coll === 'notes') return renderNoteList();
   const q = $('#q').value.trim().toLowerCase(), f = buildFilter(false), isCat = f.startsWith('cat:'), cat = isCat ? f.slice(4) : '';
   const inColl = S.recipes.filter(r => collOf(r) === V.coll);
   const base = (q && !isCat) ? S.recipes : inColl;
   const rs = base.filter(r => {
     if (f === 'fav' && !r.favorite) return false;
+    if (f === 'ai' && !AIF.hasAi(r)) return false;
     if (isCat && (r.category || '') !== cat) return false;
     if (f === 'bad') { if (collOf(r) === 'sausage') { const s = calc(r, 1).status; if (s !== 'low' && s !== 'high') return false; } else if (saltStatusOther(saltAnalysis(r, 1), collOf(r)) !== 'high') return false; }
     if (!q) return true;

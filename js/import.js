@@ -531,8 +531,8 @@ const IMP = (() => {
 /* PARSER END */
 
 /* ====================== import from file: screens ====================== */
-const smartOK = () => false;
-const smartOn = () => smartOK() && !!(S.settings && S.settings.smart_import);
+const smartOK = () => AIR.hasKey();
+const smartOn = () => AIR.on();
 function impCtx() {
   const tabs = tabList().map(t => ({ id: t.id, label: t.label })), cats = {};
   tabs.forEach(t => cats[t.id] = categoriesFor(t.id));
@@ -545,11 +545,14 @@ function impCardHTML() {
       <button class="btn small" id="imp-choose">Choose file…</button> <button class="btn small" id="imp-photo">📷 Photo…</button> <button class="btn small" id="imp-paste">Paste text…</button>
       <input type="file" id="imp-file" accept=".pdf,.docx,.txt,.text,.md,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.heif,image/*" hidden>
       <input type="file" id="imp-photo-file" accept="image/*" capture="environment" hidden></div>
-    ${smartOK() ? `<p class="row-inline" style="margin:10px 0 0"><label><input type="radio" name="imp-mode" value="rules" ${smartOn() ? '' : 'checked'} style="width:auto"> Standard (read on this computer)</label>
-      <label><input type="radio" name="imp-mode" value="smart" ${smartOn() ? 'checked' : ''} style="width:auto"> Smart (Claude reads it; the text is sent to Anthropic)</label></p>` : ''}
+    ${smartOK() ? `<p class="row-inline" style="margin:10px 0 0"><label><input type="radio" name="imp-mode" value="rules" ${smartOn() ? '' : 'checked'} style="width:auto"> This device only (free)</label>
+      <label><input type="radio" name="imp-mode" value="smart" ${smartOn() ? 'checked' : ''} style="width:auto"> This device and the AI, cross-checked (the file is sent to Anthropic)</label></p>` : '<p class="help">With an API key (Settings, AI and Library) the AI reads the recipe too, and the two readings are cross-checked.</p>'}
     <p class="help">Recipe Book turns the file into a draft below. You check it, change anything you like, then Save.</p></div>`;
-  return `<div class="card" id="imp-card"><h2>📄 Draft made from ${esc(im.name)}</h2>
-    <p>${im.mode === 'smart' ? 'Smart import' : 'Standard import'}. ${esc(im.guesses.join(' · '))} <span class="muted">(guessed, so please check)</span></p>
+  return `<div class="card" id="imp-card"><h2>📄 ${im.q ? 'Recipe ' + im.q.i + ' of ' + im.q.n + ' from ' : 'Draft made from '}${esc(im.name)}</h2>
+    ${im.q ? `<p class="row-inline"><span class="help">Save this one to open the next. Cancel stops importing the rest.</span><button class="btn small" id="imp-skip">Skip this recipe</button></p>` : ''}
+    <p>${im.mode === 'smart' ? 'Read by the AI and this device.' : 'Read by this device.'} ${esc(im.guesses.join(' · '))} <span class="muted">(guessed, so please check)</span></p>
+    ${(im.cc || []).map(t => '<p class="help"><b>' + esc(t) + '</b></p>').join('')}
+    ${im.devOnly && im.devOnly.length ? `<details><summary class="help" style="cursor:pointer">Found only by this device: ${im.devOnly.length} line${im.devOnly.length === 1 ? '' : 's'} (not added; add any that are real)</summary><ul class="help">${im.devOnly.map(x => '<li>' + esc(x) + '</li>').join('')}</ul></details>` : ''}
     ${im.flagged ? `<p><b>⚠ ${im.flagged} ingredient line${im.flagged === 1 ? '' : 's'}</b> need a look (highlighted below; click the ⚠ or edit the line to clear it).</p>` : '<p>No ingredient lines were flagged, but please check the amounts against the original.</p>'}
     ${im.warnings.map(w => '<p class="help">ⓘ ' + esc(w) + '</p>').join('')}
     ${im.dupe ? '<p style="color:var(--bad)"><b>A recipe called “' + esc(im.dupe) + '” already exists.</b> Change the name before saving.</p>' : ''}
@@ -571,8 +574,10 @@ function bindImport() {
     drop.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) importFile(f); });
   }
   if ($('#imp-orig')) $('#imp-orig').onclick = toggleOrig;
+  if ($('#imp-skip')) $('#imp-skip').onclick = async () => { if (dirty && !(await confirmBox('<h3>Skip this recipe?</h3><p>Your edits to it are lost.</p>', 'Skip', true))) return; dirty = false; importNext(null); };
     if ($('#imp-copy')) $('#imp-copy').onclick = copyImportReport;
   if ($('#imp-keep')) $('#imp-keep').onchange = e => { V.imp.keep = e.target.checked; };
+  $$('input[name=imp-mode]').forEach(r => r.onchange = () => AIR.setOn(r.value === 'smart' && r.checked));
   if ($('#imp-again')) $('#imp-again').onclick = async () => {
     if (dirty && !(await confirmBox('<h3>Throw away this draft?</h3><p>Your edits to it will be lost.</p>', 'Discard', true))) return;
     newRecipe();
@@ -631,21 +636,61 @@ function smartToParsed(j) {
     steps: (Array.isArray(j.steps) ? j.steps : []).map(x => String(x).trim()).filter(Boolean), notes: String(j.notes || '').trim(), dropped: [],
     warnings: ['Read by Claude (' + (j.model || 'model') + '). Check the amounts against the original.'], mode: 'smart' };
 }
+/* 5.7.1: the AI may find several recipes in one file. You choose which to import; each then becomes its own draft in turn
+   ("Recipe 2 of 5"), cross-checked against the part of this device's text where it starts. */
+async function aiReadAll(text, meta, ctx) {
+  const f = meta.token && pendingFiles[meta.token] ? pendingFiles[meta.token].file : null;
+  const a = await AIR.read('recipe', text, f, !!meta.ocr, ctx), chunks = AIR.split(text, a.recipes);
+  return a.recipes.map((j, k) => {
+    const parsed = smartToParsed(j), dev = chunks[k] != null ? IMP.parse(chunks[k]) : null;
+    parsed.warnings = [a.pictures ? 'The AI read the ' + (a.pictures > 1 ? a.pictures + ' pages directly' : 'picture directly') + '; this device read it by text recognition.' : 'The AI and this device both read the text.'];
+    if (j.translated) parsed.warnings.push('Translated from ' + (j.language || 'the original language') + ' by the AI. The original is under Show the original text.');
+    if (j.name_from === 'text') parsed.warnings.push('This recipe has no title in the file: the AI named it from the text.');
+    const r = dev ? AIR.cross(parsed.ingredients, dev.ingredients) : { nosplit: true, devOnly: [] };
+    if (!parsed.name && dev && dev.name) parsed.name = dev.name;
+    return { parsed, mode: 'smart', cc: AIR.summary(r, k === 0 ? a.usage : null), devOnly: r.devOnly || [], name: parsed.name || 'Untitled recipe', named: j.name_from === 'text' };
+  });
+}
+function pickRecipes(items) {
+  return modal('<h3>This file holds ' + items.length + ' recipes</h3><p>Tick the ones to import. Each opens as its own draft for you to check and save, one after another.</p>' +
+    '<div class="pickrec">' + items.map((it, k) => '<label class="chk" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-k="' + k + '" checked style="width:auto;flex:none"><span><b>' + esc(it.name) + '</b> <span class="muted">' +
+      plural(it.parsed.ingredients.length, 'ingredient') + (it.named ? ', named by the AI' : '') + '</span></span></label>').join('') + '</div>',
+    [{ label: 'Cancel', value: null }, { label: 'Import the ticked ones', cls: 'primary', value: o => { const ks = [...o.querySelectorAll('[data-k]')].filter(x => x.checked).map(x => +x.dataset.k); return ks.length ? ks.map(k => items[k]) : null; } }]);
+}
+const looksMulti = text => (text.match(/^[ \t]*(ingredients|ingredient list)[ \t]*:?[ \t]*$/gim) || []).length > 1 || (text.match(/^[ \t]*(method|preparation|directions|instructions)[ \t]*:?[ \t]*$/gim) || []).length > 1;
 async function importText(text, meta) {
   const ctx = impCtx();
   const want = ($('input[name=imp-mode]:checked') || {}).value || (smartOn() ? 'smart' : 'rules');
-  let parsed = null, mode = 'rules';
+  V.impQ = null;
   if (want === 'smart' && smartOK()) {
-    toast('Asking Claude to read the recipe…');
-    try { parsed = smartToParsed(await api('POST', '/api/smart/parse', { text, tabs: ctx.tabs, categories: ctx.cats })); mode = 'smart'; }
-    catch (e) { toast('Smart import did not work (' + e.message + '). The standard import was used instead.', true); }
+    const pt = progressToast('The AI is reading the file (10–60 seconds)…'); let items = null;
+    try { items = await aiReadAll(text, meta, ctx); }
+    catch (e) { toast('The AI could not read it (' + e.message + '). This device’s reading is used instead.', true); }
+    finally { pt.done(); }
+    if (items) {
+      if (items.length > 1) { items = await pickRecipes(items); if (!items) return; }
+      if (items.length > 1) V.impQ = { items, i: 0, text, meta, ctx, book: null };
+      return draftFrom(items[0], text, meta, ctx);
+    }
   }
-  if (!parsed) parsed = IMP.parse(text);
-  if (!parsed.name && meta.token) {   // the text has no title line: the file name is the recipe name
+  const parsed = IMP.parse(text);
+  if (looksMulti(text)) parsed.warnings = (parsed.warnings || []).concat('This looks like more than one recipe, and this device’s reader puts them all into one draft. Use the AI reading (it splits them), or cut the text down to one recipe.');
+  draftFrom({ parsed, mode: 'rules', cc: null, devOnly: [] }, text, meta, ctx);
+}
+/* after a queued draft is saved or skipped: open the next one, carrying the Book over (the page is left for you) */
+function importNext(saved) {
+  const q = V.impQ; if (!q) return false;
+  if (saved) q.book = { book: saved.book || '', book_title: saved.book_title || '' };
+  if (++q.i >= q.items.length) { V.impQ = null; toast('That was the last recipe from the file'); return false; }
+  draftFrom(q.items[q.i], q.text, q.meta, q.ctx); return true;
+}
+function draftFrom(it, text, meta, ctx) {
+  const parsed = it.parsed, mode = it.mode, cc = it.cc, devOnly = it.devOnly;
+  if (!parsed.name && meta.token && !V.impQ) {   // the text has no title line: the file name is the recipe name
     const fn = IMP.nameFromFile(meta.name);
     if (fn) { parsed.name = fn; parsed.warnings = (parsed.warnings || []).concat('The recipe name was taken from the file name (' + meta.name + ') because the text has no title line.'); }
   }
-  if (meta.ocr) {
+  if (meta.ocr && mode !== 'smart') {
     const n = flagUnsure(parsed, meta.ocr.unsure);
     parsed.warnings = (parsed.warnings || []).concat('Read from ' + (meta.img ? 'a photo' : 'a scanned PDF') + ' by text recognition (' + Math.round(meta.ocr.conf) + '% sure overall). Check every amount against the original: the reader often drops a decimal point (2.5 g read as 25 g) and misreads \u00BD, \u00BC and \u00BE.' + (n ? ' The ' + n + ' amount' + (n === 1 ? '' : 's') + ' the reader was unsure of ' + (n === 1 ? 'is' : 'are') + ' highlighted.' : '') + (meta.ocr.note ? ' ' + meta.ocr.note : ''));
   }
@@ -656,9 +701,11 @@ async function importText(text, meta) {
   }
   const nm = (fin.draft.name || '').toLowerCase();
   const dupe = nm && [].concat(S.recipes, S.trash || []).some(r => String(r.name || '').toLowerCase() === nm) ? fin.draft.name : '';
+  if (V.impQ && V.impQ.book && V.impQ.book.book) Object.assign(fin.draft, V.impQ.book);
   V.page = 'new'; V.draft = fin.draft; dirty = true;
-  V.imp = { name: meta.name, token: meta.token || '', img: meta.img || '', text, mode, guesses: fin.guesses, flagged: fin.flagged, dropped: parsed.dropped || [], warnings: parsed.warnings || [], keep: !!meta.token, dupe, ocrInfo: meta.ocr ? { conf: meta.ocr.conf, unsure: meta.ocr.unsure || [], dbg: meta.ocr.dbg || '' } : null };
+  V.imp = { name: meta.name, token: meta.token || '', img: meta.img || '', text, mode, guesses: fin.guesses, flagged: fin.flagged, dropped: parsed.dropped || [], warnings: parsed.warnings || [], keep: !!meta.token, dupe, cc, devOnly, q: V.impQ ? { i: V.impQ.i + 1, n: V.impQ.items.length } : null, ocrInfo: meta.ocr ? { conf: meta.ocr.conf, unsure: meta.ocr.unsure || [], dbg: meta.ocr.dbg || '' } : null };
   if (!fin.draft.ingredients.length) toast('No ingredients were found in that text. Check the original text, or fill them in by hand.', true);
   render();
+  if (mode === 'smart') { const d = V.draft; AIF.offer(AIF.gapsRecipe(d), () => AIF.fillRecipe(d), () => renderEditor()); }
 }
 

@@ -1,5 +1,5 @@
 'use strict';
-/* ====================== Library: the cookbook library (5.4.0; Where do I look? 5.5.0) ======================
+/* ====================== Library: the cookbook library (5.4.0; Where do I look? 5.5.0; recipe links 5.6.0) ======================
    Records live in Drive: Recipe Book Data/library/books.json (records + thumbnails), seen.json (photo fingerprints),
    cover-<id>.txt (full cover as a data URL, fetched on click). The library folder is not part of the normal sync
    (Drive.lib* methods), so covers never go into browser storage with the recipes. */
@@ -37,6 +37,9 @@ const Library = (function () {
     const s1 = surnames(a1), s2 = surnames(a2), noA = (a, s) => /no author/i.test(a || '') || !s.size;
     return [...s1].some(x => s2.has(x)) || noA(a1, s1) || noA(a2, s2);
   }
+  /* Recipes linked to a book (5.6.0): worked out from each recipe's Book field, so the list cannot drift. */
+  const linked = id => (typeof S !== 'undefined' && S && S.recipes ? S.recipes.filter(r => r.book === id) : []).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const linkedNames = b => { const l = linked(b.id).map(r => r.name); return l.length ? l : (b.rc_recipes || []); };
   const findBook = (t, a) => LB.books.find(b => sameBook(t, a, b.title, b.author));
   const label = id => { const b = LB.books.find(x => x.id === id); return b ? '“' + b.title + '”' : id; };
 
@@ -197,7 +200,7 @@ const Library = (function () {
       '<label class="chk" style="display:inline-flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="lb-c" style="width:auto" ' + (b.confirmed ? 'checked' : '') + '> I have checked this record</label>' +
       '<p class="help">' + chipConf(b.confidence) + ' ' + chipBasis(b.content_basis) + (b.language ? ' <span class="chip n">' + esc(b.language) + '</span>' : '') + '<br>' + esc(b.source_note || '') + (b.author_found ? '<br>Author found by search: ' + esc(b.author_found) : '') + (srcs ? '<br>' + srcs : '') + '</p>' +
       '<div class="row-inline" style="margin-top:8px"><button class="btn primary" id="lb-save">Save changes</button><button class="btn danger" id="lb-del">Delete book</button></div></div></div></div>' +
-      '<div class="card"><h2>Recipes from this book</h2>' + ((b.rc_recipes || []).length ? '<ul>' + b.rc_recipes.map(r => '<li>' + esc(r) + '</li>').join('') + '</ul>' : '<p class="muted">None linked yet. Linking recipes to books (Book and Page on a recipe) comes in a later build.</p>') + '</div>';
+      '<div class="card"><h2>Recipes from this book</h2>' + (linked(b.id).length ? '<ul class="lbrecs">' + linked(b.id).map(r => '<li><a data-rec="' + r.id + '">' + esc(r.name) + '</a>' + (r.page ? ' <span class="muted">p. ' + esc(r.page) + '</span>' : '') + ' <span class="pill">' + esc(tabLabel(r)) + '</span></li>').join('') + '</ul>' : '<p class="muted">None linked yet. Set Book and Page when you edit a recipe.</p>') + '</div>';
   }
   function bind() {
     const q = id => document.getElementById(id);
@@ -208,6 +211,7 @@ const Library = (function () {
     const b = LB.books.find(x => x.id === LB.sel); if (!b || !q('lb-card')) return;
     ['lb-t', 'lb-a', 'lb-g', 'lb-e', 'lb-f', 'lb-c'].forEach(id => { q(id).oninput = q(id).onchange = () => { dirty = true; }; });
     q('lb-cover').onclick = () => showCover(b);
+    document.querySelectorAll('#main [data-rec]').forEach(a => a.onclick = () => openRecipe(+a.dataset.rec));
     q('lb-save').onclick = async () => {
       const t = q('lb-t').value.trim(), a = q('lb-a').value.trim(); if (!t) { toast('A book needs a title', true); return; }
       Object.assign(b, { title: t, author: a || '(no author on cover)', good_for: q('lb-g').value.trim(), encyclopaedic: q('lb-e').checked, fallback_for: q('lb-e').checked ? (q('lb-f').value.trim() || null) : null, confirmed: q('lb-c').checked, edited: true });
@@ -336,7 +340,7 @@ const Library = (function () {
     "Return at most 6 specialist plus general books in total and at most 2 fallbacks; fewer is fine, and say so in note if nothing specialist exists. Do not pad with weak matches.\n\n" +
     "Reply with ONE JSON object only, no markdown:\n{\"understood\": string (max 15 words: what you took the request to mean, with cuisine/region if any), \"picks\": [{\"id\": string, \"tier\": \"specialist\"|\"general\"|\"fallback\", \"why\": string (max 25 words, British English)}], \"note\": string (max 30 words, or empty)}\nList picks best first within each tier.";
   const libBlock = () => 'THE LIBRARY (one book per line: id | title | author | language | ENC fallback-for, if encyclopaedic | good for | linked RC recipes)\n' +
-    LB.books.map(b => [b.id, b.title, b.author, b.language || '', b.encyclopaedic ? 'ENC ' + (b.fallback_for || 'general') : '', (b.good_for || '').replace(/\s+/g, ' '), (b.rc_recipes || []).join('; ')].join(' | ')).join('\n');
+    LB.books.map(b => [b.id, b.title, b.author, b.language || '', b.encyclopaedic ? 'ENC ' + (b.fallback_for || 'general') : '', (b.good_for || '').replace(/\s+/g, ' '), linkedNames(b).join('; ')].join(' | ')).join('\n');
   const tierOf = (b, t) => b.encyclopaedic ? 'fallback' : (t === 'specialist' ? 'specialist' : 'general');
   function tidyPicks(picks) {
     const seen = new Set(), out = [];
@@ -363,7 +367,7 @@ const Library = (function () {
     const hits = (txt, w) => norm(txt).split(' ').map(stem).includes(w);
     const scored = LB.books.map(b => {
       let s = 0; const got = [];
-      words.forEach(w => { const t = hits(b.title, w) ? 2 : 0, o = hits(b.good_for + ' ' + (b.fallback_for || '') + ' ' + (b.rc_recipes || []).join(' '), w) ? 1 : 0; if (t + o) { s += t + o; got.push(raw[words.indexOf(w)]); } });
+      words.forEach(w => { const t = hits(b.title, w) ? 2 : 0, o = hits(b.good_for + ' ' + (b.fallback_for || '') + ' ' + linkedNames(b).join(' '), w) ? 1 : 0; if (t + o) { s += t + o; got.push(raw[words.indexOf(w)]); } });
       return { b, s, got };
     }).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
     const best = scored.length ? scored[0].s : 0;
@@ -423,14 +427,46 @@ const Library = (function () {
     const i = document.getElementById('lb-fq'); if (i) { i.scrollIntoView({ block: 'start' }); i.focus(); i.select(); }
   }
 
+
+  /* ---------- Book and Page on recipes (5.6.0) ---------- */
+  const tabLabel = r => { const c = r.collection === 'cheese' ? 'cheese' : collOf(r), x = COLLS.find(z => z[0] === c); return x ? x[1].replace(/^\S+\s/, '') : c; };
+  function booksNow() { if (!LB.loaded) { try { const j = JSON.parse(ls.get(K.cache, 'null')); if (j && !LB.books.length) LB.books = j.books || []; } catch (e) {} } return LB.books; }
+  async function ensure() { booksNow(); if (!LB.loaded) await loadLib(); return LB.books; }
+  const bookOf = id => id ? booksNow().find(b => b.id === id) || null : null;
+  const bookTitle = r => { const b = bookOf(r && r.book); return b ? b.title : (r && r.book_title) || ''; };
+  function bookOptions(id) {
+    const bs = booksNow().slice().sort((a, b) => sortKey(a).localeCompare(sortKey(b))), has = !id || bs.some(b => b.id === id);
+    return '<option value="">(none)</option>' + (has ? '' : '<option value="' + esc(id) + '" selected>(book not in the library)</option>') +
+      bs.map(b => '<option value="' + esc(b.id) + '"' + (b.id === id ? ' selected' : '') + '>' + esc(b.title) + (b.author && !/no author/i.test(b.author) ? ' (' + esc(b.author) + ')' : '') + '</option>').join('');
+  }
+  /* the line under a recipe's name: "From: title, p. 12", the title opening the book's record */
+  const bookLine = r => !r || !r.book ? '' : '<div class="bookline">📚 From <a data-book-open="' + esc(r.book) + '">' + esc(bookTitle(r) || 'a book') + '</a>' + (r.page ? ', p. ' + esc(r.page) : '') + '</div>';
+  /* fills a Book select and keeps the title snapshot on the draft; the select is refreshed once the library has loaded from Drive */
+  function bindBookPick(sel, d, mark) {
+    if (!sel) return; sel.innerHTML = bookOptions(d.book);
+    sel.onchange = () => { d.book = sel.value; d.book_title = (bookOf(sel.value) || {}).title || ''; mark && mark(); };
+    if (!LB.loaded) ensure().then(() => { if (document.body.contains(sel)) sel.innerHTML = bookOptions(d.book); }).catch(() => {});
+  }
+  async function openBook(id) {
+    if (dirty && !(await confirmBox('<h3>Discard your changes?</h3>', 'Discard', true))) return; dirty = false;
+    LB.sel = id; if (V.coll !== 'library') await setColl('library'); else { V.page = 'library'; render(); }
+  }
+  async function openRecipe(id) {
+    const r = S.recipes.find(x => x.id === id); if (!r) return;
+    if (dirty && !(await confirmBox('<h3>Discard your changes?</h3>', 'Discard', true))) return; dirty = false;
+    if (r.collection === 'cheese') { Cheese.select(r.name); await setColl('cheese'); } else go('recipe', id);
+  }
+  document.addEventListener('click', e => { const a = e.target.closest('[data-book-open]'); if (a) { e.preventDefault(); openBook(a.dataset.bookOpen); } });
+
   /* ---------- settings panel ---------- */
-  const settingsHtml = () => '<div class="card"><h2>AI (Claude API) and Library</h2><p class="help">Used in the Library tab to read book covers and to answer Where do I look? The key is kept in this browser on this device (not in Drive) and is sent only to Anthropic. Set a spend limit for the key in the Claude Console.</p>' +
+  const settingsHtml = () => '<div class="card"><h2>AI (Claude API) and Library</h2><p class="help">Used to read recipes you import (cross-checked against this device), to read book covers, and for Where do I look? The key is kept in this browser on this device (not in Drive) and is sent only to Anthropic. Set a spend limit for the key in the Claude Console.</p>' +
     '<div class="form-grid"><label class="f">API key<input type="password" id="ai-key" autocomplete="off" placeholder="sk-ant-…"></label><label class="f">Model<input id="ai-model"></label><label class="f">Web searches per book (0–5)<input type="number" id="ai-srch" min="0" max="5"></label></div>' +
     '<div class="row-inline"><button class="btn primary" id="ai-save">Save</button><button class="btn" id="ai-test">Test API and web search</button></div><pre id="ai-out" class="rich" style="white-space:pre-wrap"></pre>' +
+    '<label class="chk" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ai-imp" style="width:auto"> Read imported recipes with the AI as well as this device (cross-checked)</label>' +
     '<p class="help">Library files are kept in Drive under <b>Recipe Book Data / library</b>. Covers are stored there and are only fetched when you click a thumbnail.</p></div>';
   function bindSettings() {
     const q = id => document.getElementById(id); if (!q('ai-key')) return; const c = cfg();
-    q('ai-key').placeholder = c.key ? '•••• saved (ends ' + c.key.slice(-4) + '), type to replace' : 'sk-ant-…'; q('ai-model').value = c.model; q('ai-srch').value = c.searches;
+    q('ai-key').placeholder = c.key ? '•••• saved (ends ' + c.key.slice(-4) + '), type to replace' : 'sk-ant-…'; q('ai-model').value = c.model; q('ai-srch').value = c.searches; q('ai-imp').checked = AIR.on(); q('ai-imp').disabled = !c.key; q('ai-imp').onchange = () => AIR.setOn(q('ai-imp').checked);
     q('ai-save').onclick = () => { const k = q('ai-key').value.trim(); if (k) ls.set(K.key, k); ls.set(K.model, q('ai-model').value.trim() || MODEL_DEF); ls.set(K.srch, String(Math.max(0, Math.min(5, +q('ai-srch').value || 0)))); q('ai-key').value = ''; toast('Saved on this device'); bindSettings(); };
     q('ai-test').onclick = async () => {
       const out = q('ai-out'); q('ai-save').click(); out.textContent = 'Testing…'; const cc = cfg(); let t = '';
@@ -444,5 +480,6 @@ const Library = (function () {
     };
   }
 
-  return { show, renderList, addBooks, importFile, settingsHtml, bindSettings, openFinder, _t: { keywordFind, tidyPicks, libBlock, FD, sameBook, ratio, norm, dhash, ham, extractJson, cleanRecord, checkPhoto, LB, decode, drawTo, sha256, identify } };
+  const ai = { call: aiCall, hasKey: () => !!cfg().key, model: () => cfg().model };
+  return { ai, show, renderList, addBooks, importFile, settingsHtml, bindSettings, openFinder, ensure, bookOptions, bookLine, bindBookPick, bookTitle, openBook, _t: { keywordFind, tidyPicks, libBlock, FD, sameBook, ratio, norm, dhash, ham, extractJson, cleanRecord, checkPhoto, LB, decode, drawTo, sha256, identify } };
 })();

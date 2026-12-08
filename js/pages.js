@@ -37,10 +37,33 @@ function renderNoteEditor() {
     <label class="f">Linked file (a file name or path; Open file finds it in your Drive)<input id="ne-file" value="${esc(d.file_path)}" placeholder="e.g. Bacon and Sausage/Books/DJ-Rubs.pdf"></label></div>
     <datalist id="dl-kind">${kinds.map(k => '<option value="' + esc(k) + '">').join('')}</datalist>
     <label class="f">Text<textarea id="ne-body" rows="18">${esc(d.body)}</textarea></label>
-    <p class="help">Keep the text of your own notes here. For books and articles that you do not want copied into the app, just link the file.</p></div>`;
+    <p class="help">Keep the text of your own notes here. For books and articles that you do not want copied into the app, just link the file.</p></div>
+  <div class="card"><h2>Link a file</h2><div class="dropzone" id="ne-drop">Drop a file here (any kind: .pdf, .docx, a photo…), or <button class="btn small" id="ne-choose" type="button">Choose file…</button> <button class="btn small" id="ne-photo" type="button">📷 Photo…</button>
+    <input type="file" id="ne-fp" hidden><input type="file" id="ne-pp" accept="image/*" capture="environment" hidden></div>
+    <label class="chk" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="ne-copytext" style="width:auto"> Also copy its text into the note (.txt, .docx, .pdf; photos are read by text recognition)</label>
+    <p class="help">A copy of the file goes into Drive (Recipe Book Data/files) and is linked to this note, replacing any linked file. The title is filled in from the file name if it is empty.</p></div>`;
   const mark = () => { dirty = true; };
   $('#ne-title').oninput = e => { d.title = e.target.value; mark(); }; $('#ne-kind').oninput = e => { d.kind = e.target.value; mark(); };
   $('#ne-file').oninput = e => { d.file_path = e.target.value; mark(); }; $('#ne-body').oninput = e => { d.body = e.target.value; mark(); };
+  const useFile = async f => {
+    if (!f) return;
+    try {
+      toast('Copying ' + f.name + ' to Drive…'); d.file_path = await storeSourceFile(f); $('#ne-file').value = d.file_path;
+      if (!d.title.trim()) { d.title = f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim(); $('#ne-title').value = d.title; }
+      if ($('#ne-copytext').checked) {
+        const ext = (f.name.match(/\.[^.]+$/) || [''])[0].toLowerCase();
+        if (!['.pdf', '.docx', '.txt', '.text', '.md'].concat(IMG_EXT).includes(ext)) toast('Linked. Text can only be copied from .txt, .docx, .pdf and photos.', true);
+        else { const ex = await extractFile(f); d.body = (d.body.trim() ? d.body.replace(/\s+$/, '') + '\n\n' : '') + ex.text.trim(); $('#ne-body').value = d.body; toast('Linked, and the text copied in. Save the note to keep it.'); }
+      } else toast('Linked. Save the note to keep it.');
+      mark();
+    } catch (e) { if (!e.silent) toast('The file was not linked: ' + e.message, true); }
+  };
+  { const dz = $('#ne-drop');
+    $('#ne-choose').onclick = () => $('#ne-fp').click(); $('#ne-photo').onclick = () => $('#ne-pp').click();
+    $('#ne-fp').onchange = $('#ne-pp').onchange = e => useFile(e.target.files[0]);
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
+    dz.addEventListener('drop', e => useFile(e.dataTransfer && e.dataTransfer.files[0])); }
   $('#ne-cancel').onclick = async () => {
     if (dirty && !(await confirmBox('<h3>Discard your changes?</h3>', 'Discard', true))) return;
     dirty = false; V.edit = false; V.draft = null; render();

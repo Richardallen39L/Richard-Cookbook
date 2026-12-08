@@ -30,7 +30,7 @@ const SR = () => S.recipes.filter(r => collOf(r) === 'sausage');
 const scaleState = {};      // per-recipe scaling, kept in memory only
 let dirty = false;
 
-const VERSION = '5.5.0';
+const VERSION = '5.8.0';
 const CFG=window.RECIPE_CFG||{clientId:''};
 const dev=(location.hash.match(/dev=(\w+)/)||[])[1]||'main';
 const SimDrive={async _w(){if(localStorage.getItem('sim:offline'))throw new Error('offline');await new Promise(r=>setTimeout(r,20))},
@@ -274,6 +274,9 @@ function normRecipe(r) {
   if (!['fresh', 'cured', 'none'].includes(r.salt_class)) r.salt_class = 'fresh';
   if (r.salt_basis !== 'total') r.salt_basis = 'meat';
   if (r.collection !== 'sausage') r.salt_class = 'none';
+  r.cure_method = ['mixed', 'dry', 'brine'].includes(r.cure_method) ? r.cure_method : '';
+  if (r.ai_fill && typeof r.ai_fill === 'object') { const a = {}; ['method', 'category'].forEach(k => { if (r.ai_fill[k]) a[k] = r.ai_fill[k]; }); r.ai_fill = Object.keys(a).length ? a : undefined; } else delete r.ai_fill;
+  r.book = String(r.book || '').trim(); r.page = String(r.page || '').trim(); r.book_title = r.book ? String(r.book_title || '').trim() : '';
   r.ref = r.ref || ''; r.notes = r.notes || ''; r.method = r.method || ''; r.favorite = !!r.favorite;
   { const cp = r.cure_plan || {}; r.cure_plan = { weigh: String(cp.weigh || '').trim(), turn: String(cp.turn || '').trim(), ready: String(cp.ready || '').trim() }; }
   r.cured = !!r.cured; r.cured_pct = (r.cured_pct != null && isFinite(+r.cured_pct) && +r.cured_pct > 0 && +r.cured_pct <= 100) ? +r.cured_pct : 70;
@@ -284,6 +287,7 @@ function normRecipe(r) {
       amount: (i0.amount === null || i0.amount === undefined || i0.amount === '' || !isFinite(+i0.amount)) ? null : +i0.amount,
       kind: KINDSET.has(i0.kind) ? i0.kind : 'other', salt_frac: null, fat_frac: null
     };
+    if (i0.ai && typeof i0.ai === 'object') i.ai = { at: String(i0.ai.at || ''), why: String(i0.ai.why || '') };
     if (!i.name && i.amount === null && !i.note) continue;
     if (!i.name) i.name = '(unnamed)';
     if (i.kind === 'saltmix' && i0.salt_frac !== null && i0.salt_frac !== undefined && isFinite(+i0.salt_frac)) i.salt_frac = +i0.salt_frac;
@@ -585,11 +589,14 @@ async function docxText(buf) {
   const f = z.file('word/document.xml'); if (!f) throw new Error('no text found in that .docx file');
   const doc = new DOMParser().parseFromString(await f.async('string'), 'application/xml');
   let out = '';
-  const walk = n => {
+  /* a table row becomes one line ("1 cup<tab>red lentils"), so ingredient tables read like ingredient lines (5.7.1) */
+  const walk = (n, cell) => {
     for (const c of n.childNodes) {
       if (c.nodeType !== 1) continue; const t = c.localName;
-      if (t === 't') out += c.textContent; else if (t === 'tab') out += '\t'; else if (t === 'br' || t === 'cr') out += '\n';
-      else { walk(c); if (t === 'p') out += '\n'; else if (t === 'tc') out += '\t'; }
+      if (t === 't') out += c.textContent; else if (t === 'tab') out += '\t'; else if (t === 'br' || t === 'cr') out += cell ? ' ' : '\n';
+      else if (t === 'tc') { walk(c, true); out = out.replace(/[ \t]+$/, '') + '\t'; }
+      else if (t === 'tr') { walk(c, cell); out = out.replace(/[ \t]+$/, '') + '\n'; }
+      else { walk(c, cell); if (t === 'p') out += cell ? ' ' : '\n'; }
     }
   };
   walk(doc.documentElement); return out;

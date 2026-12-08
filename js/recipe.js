@@ -38,7 +38,7 @@ function renderRecipe() {
   const ingSel = r.ingredients.find(i => i.name === sc.ing), run = curRun(r0.id), savedView = !!(run && run.finished);
   m.innerHTML = `
   <div class="rhead">
-    <h1>${esc(r.name)}</h1>
+    <h1>${esc(r.name)}</h1>${Library.bookLine(r0)}
     <div class="rtop">
       <div class="actions noprint">
         <button class="btn small ${r.favorite ? 'on' : ''}" id="a-fav">${r.favorite ? '★ Favourite' : '☆ Favourite'}</button>
@@ -76,7 +76,7 @@ function renderRecipe() {
   <div class="card"><h2>Ingredients</h2><div id="amounts"></div></div>
   ${collOf(r) === 'sausage' ? '<div class="card" id="checks-card" style="display:none"><h2>Salt &amp; cure check</h2><div id="checks"></div></div>' : '<div class="card" id="saltan-card" style="display:none"><h2>Salt analysis</h2><div id="saltan"></div></div>'}
   <div class="card" id="fatan-card" style="display:none"><h2>Fat analysis</h2><div id="fatan"></div></div>
-  <div class="card" id="method-card"><h2>Method</h2><div class="rich">${run ? '' : '<ol class="s0" start="0"><li><b>Step 0: Mise en place.</b> Weigh out every ingredient and have it ready (see the ingredients above).</li></ol>'}${steps(r.method, run)}</div></div>
+  <div class="card" id="method-card"><h2>Method ${r.ai_fill && r.ai_fill.method ? AIF.mark(r.ai_fill.method) + ' <span class="muted" style="text-transform:none;font-weight:400">filled in by the AI, not yet checked</span>' : ''}</h2><div class="rich">${run ? '' : '<ol class="s0" start="0"><li><b>Step 0: Mise en place.</b> Weigh out every ingredient and have it ready (see the ingredients above).</li></ol>'}${steps(r.method, run)}</div></div>
   <div id="saus-wrap">${sausCardHTML(r0, run)}</div>
   ${r.notes.trim() ? `<div class="card"><h2>Notes</h2><div class="rich">${rich(r.notes)}</div></div>` : ''}
   ${makeCardHTML(r0, run)}
@@ -209,7 +209,7 @@ function drawAmounts(r) {
     const g = gramsOf(i, f);
     const pct = g != null && c.meat > 0 && i.kind !== 'meat' ? fmtNum(g / c.meat * 100, 2) + '%' : '';
     const tg = { replaced: 'replaced by loin + back fat', added: 'substitute', increased: 'includes substitute' }[i._sub] || '';
-    h += '<tr class="' + (run && run.ing[keys[ix]] ? 'done ' : '') + (i.kind === 'salt' ? 'key' : '') + (i._sub === 'replaced' ? ' sub-out' : i._sub ? ' sub-in' : '') + '">' + (run ? '<td class="tk"><input type="checkbox" data-ik="' + esc(keys[ix]) + '"' + (run.ing[keys[ix]] ? ' checked' : '') + '></td>' : '') + '<td>' + (unknownIng(i) ? '<span class="unkname" title="' + esc(unkTip(i.name)) + '">' + esc(i.name) + '</span> ' + unkChip(i) : esc(i.name)) + upfBadge(i.name) + '</td><td class="num">' + (i.amount == null ? '<span class="muted">–</span>' : esc(fmtNum(i.amount * f))) + '</td><td>' + esc(i.unit) + '</td>' + (sa ? '<td class="num muted">' + pct + '</td>' : '') + '<td class="note">' + esc(i.note) + (tg ? ' <span class="subtag">' + esc(tg) + '</span>' : '') + '</td></tr>';
+    h += '<tr class="' + (run && run.ing[keys[ix]] ? 'done ' : '') + (i.kind === 'salt' ? 'key' : '') + (i._sub === 'replaced' ? ' sub-out' : i._sub ? ' sub-in' : '') + '">' + (run ? '<td class="tk"><input type="checkbox" data-ik="' + esc(keys[ix]) + '"' + (run.ing[keys[ix]] ? ' checked' : '') + '></td>' : '') + '<td>' + (unknownIng(i) ? '<span class="unkname" title="' + esc(unkTip(i.name)) + '">' + esc(i.name) + '</span> ' + unkChip(i) : esc(i.name)) + upfBadge(i.name) + '</td><td class="num">' + AIF.mark(i.ai) + (i.amount == null ? '<span class="muted">–</span>' : esc(fmtNum(i.amount * f))) + '</td><td>' + esc(i.unit) + '</td>' + (sa ? '<td class="num muted">' + pct + '</td>' : '') + '<td class="note">' + esc(i.note) + (tg ? ' <span class="subtag">' + esc(tg) + '</span>' : '') + '</td></tr>';
   });
   h += '</tbody></table>';
   $('#amounts').innerHTML = h;
@@ -322,13 +322,15 @@ function renderEditor() {
     <label class="f">Tab<select id="e-coll">${COLLS.filter(c => c[0] !== 'notes' && c[0] !== 'cheese' && c[0] !== 'library').map(c => `<option value="${c[0]}" ${(d.collection || 'sausage') === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></label>
     <label class="f">Source file (attach one, or type a file name; Open file finds it in your Drive)<input id="e-src" value="${esc(d.source || '')}" placeholder="none yet"></label>
     <div class="row-inline" style="margin:-4px 0 8px"><button class="btn small" id="e-srcpick" type="button">Attach file…</button><button class="btn small" id="e-srcclr" type="button">Clear</button><input type="file" id="e-srcfile" hidden></div>
+    <div class="row-inline bookpick"><label class="f" style="flex:1;min-width:220px">Book (from your Library)<select id="e-book"></select></label><label class="f" style="width:120px">Page<input id="e-page" value="${esc(d.page || '')}" placeholder="e.g. 112"></label></div>
     ${sa ? `<label class="f">Salt rule<select id="e-class">
       <option value="fresh" ${d.salt_class === 'fresh' ? 'selected' : ''}>Fresh sausage (${targets().fresh.join('–')}%)</option>
       <option value="cured" ${d.salt_class === 'cured' ? 'selected' : ''}>Cured / smoked (${targets().cured.join('–')}%)</option>
       <option value="none" ${d.salt_class === 'none' ? 'selected' : ''}>No salt rule</option></select></label>
     <label class="f">Salt measured against<select id="e-basis">
       <option value="meat" ${d.salt_basis === 'meat' ? 'selected' : ''}>Meat + fat only</option>
-      <option value="total" ${d.salt_basis === 'total' ? 'selected' : ''}>Whole mix (puddings)</option></select></label>` : ''}
+      <option value="total" ${d.salt_basis === 'total' ? 'selected' : ''}>Whole mix (puddings)</option></select></label>
+    <label class="f">Cure method (for the nitrite limits)<select id="e-curem">${AIF.METHODS.map(m => '<option value="' + m[0] + '"' + ((d.cure_method || '') === m[0] ? ' selected' : '') + '>' + m[1] + '</option>').join('')}</select></label>` : ''}
     <label class="f">Scale by (main ingredient)<select id="e-ref"></select></label>
     </div>
   <div class="edflags">
@@ -346,29 +348,34 @@ function renderEditor() {
   <datalist id="dl-cat">${cats.map(c => '<option value="' + esc(c) + '">').join('')}</datalist>
   <datalist id="dl-grp">${groups.map(c => '<option value="' + esc(c) + '">').join('')}</datalist>
   </div>
+  <div class="card aigaps" id="ai-gaps" hidden></div>
   <div class="card"><h2>Ingredients</h2>
     ${sa ? '' : '<p class="help" style="display:none"></p>'}<p class="help" ${sa ? '' : 'hidden'}><b>Type</b> tells the salt check what each line is: <i>Meat / fat</i> counts as meat, <i>Salt</i> counts as salt, <i>Cure #1</i> counts as 93.75% salt and <i>Cure #2</i> as 89.75% salt, both with 6.25% nitrite (Cure #2 also has 4% nitrate).</p>
     <div class="tscroll"><table class="edit"><thead><tr><th></th><th>Group</th><th>Ingredient</th><th>Amount</th><th>Unit</th>${sa ? '<th>Type</th><th>Salt %</th>' : '<th>Salt %</th>'}<th>Fat %</th><th>Note</th><th></th></tr></thead><tbody id="e-rows"></tbody></table></div>
     <p><button class="btn small" id="e-add">＋ Add ingredient</button></p>
   </div>
-  <div class="card"><h2>Method (one step per line)</h2><textarea id="e-method" rows="6">${esc(d.method)}</textarea></div>
+  <div class="card"><h2>Method (one step per line) <span id="e-method-ai">${d.ai_fill && d.ai_fill.method ? AIF.mark(d.ai_fill.method, ' Click to confirm.') : ''}</span></h2><textarea id="e-method" rows="6">${esc(d.method)}</textarea></div>
   <div class="card"><h2>Notes</h2><textarea id="e-notes" rows="5">${esc(d.notes)}</textarea>
     <p class="help">Blank line = new paragraph. Start a line with “- ” for a bullet list. Put text between two lines of three backticks for a fixed-width block.</p></div>
   <p><button class="btn primary" id="e-save2">Save</button> <button class="btn" id="e-cancel2">Cancel</button></p>`;
   drawRows(); refreshRef(); if (isNew) bindImport();
   const mark = () => { dirty = true; };
   $('#e-name').oninput = e => { d.name = e.target.value; mark(); };
-  $('#e-cat').onchange = e => { if (e.target.value === '__new') { $('#e-cat-new').hidden = false; $('#e-cat-new').focus(); d.category = ''; } else { $('#e-cat-new').hidden = true; d.category = e.target.value; } mark(); };
+  $('#e-cat').onchange = e => { if (d.ai_fill) delete d.ai_fill.category; if (e.target.value === '__new') { $('#e-cat-new').hidden = false; $('#e-cat-new').focus(); d.category = ''; } else { $('#e-cat-new').hidden = true; d.category = e.target.value; } mark(); };
   $('#e-cat-new').oninput = e => { d.category = e.target.value; mark(); };
   if ($('#e-class')) { $('#e-class').onchange = e => { d.salt_class = e.target.value; mark(); }; $('#e-basis').onchange = e => { d.salt_basis = e.target.value; mark(); }; }
   $('#e-src').oninput = e => { d.source = e.target.value; mark(); };
+  Library.bindBookPick($('#e-book'), d, mark); $('#e-page').oninput = e => { d.page = e.target.value.trim(); mark(); };
   $('#e-srcpick').onclick = () => $('#e-srcfile').click();
   $('#e-srcclr').onclick = () => { d.source = ''; $('#e-src').value = ''; mark(); };
   $('#e-srcfile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { toast('Copying the file to Drive…'); d.source = await storeSourceFile(f); $('#e-src').value = linkName(d.source); mark(); toast('Attached. Save the recipe to keep it.'); } catch (er) { toast('The file was not attached: ' + er.message, true); } };
   $('#e-coll').onchange = e => { d.collection = e.target.value; if (d.collection !== 'sausage') d.salt_class = 'none'; else if (d.salt_class === 'none') d.salt_class = 'fresh'; if (V.imp && d.collection === 'sausage') IMP.reKinds(d); mark(); renderEditor(); };
   $('#e-ref').onchange = e => { d.ref = e.target.value; mark(); };
   $('#e-fav').onchange = e => { d.favorite = e.target.checked; mark(); };
-  $('#e-method').oninput = e => { d.method = e.target.value; mark(); };
+  $('#e-method').oninput = e => { d.method = e.target.value; mark(); if (d.ai_fill && d.ai_fill.method) { delete d.ai_fill.method; $('#e-method-ai').innerHTML = ''; } paintGaps(); };
+  $('#e-method-ai').onclick = () => { if (d.ai_fill) delete d.ai_fill.method; $('#e-method-ai').innerHTML = ''; mark(); };
+  if ($('#e-curem')) $('#e-curem').onchange = e => { d.cure_method = e.target.value; mark(); paintGaps(); };
+  paintGaps();
   $('#e-notes').oninput = e => { d.notes = e.target.value; mark(); };
   $('#e-cured').onchange = e => { d.cured = e.target.checked; $('#e-plan-w').hidden = !d.cured; mark(); };
   [['weigh', '#e-pl-weigh'], ['ready', '#e-pl-ready']].forEach(([k, sel]) => { $(sel).oninput = e => { d.cure_plan = d.cure_plan || {}; d.cure_plan[k] = e.target.value; mark(); }; });
@@ -381,8 +388,8 @@ function renderEditor() {
   const save = async () => { if (isNew && wizOn()) { const w = await ingredientWizard(d); if (w === 'cancel') return; } submitDraft(); };
   $('#e-save').onclick = save; $('#e-save2').onclick = save;
   const cancel = async () => {
-    if (dirty && !(await confirmBox('<h3>Discard your changes?</h3>', 'Discard', true))) return;
-    dirty = false;
+    if (dirty && !(await confirmBox('<h3>Discard your changes?</h3>' + (V.impQ ? '<p>The rest of the recipes from the file are not imported.</p>' : ''), 'Discard', true))) return;
+    dirty = false; V.impQ = null;
     if (isNew) { V.page = 'recipe'; V.draft = null; const rr = recipeById(V.id); if (!rr || collOf(rr) !== V.coll) V.id = (S.recipes.find(x => collOf(x) === V.coll) || {}).id; } else { V.edit = false; V.draft = null; }
     if (V.returnTo) { V.stab = V.returnTo; V.returnTo = null; V.page = 'settings'; }
     render();
@@ -405,7 +412,7 @@ function unitSelect(cur) {
 function drawRows() {
   const d = V.draft, tb = $('#e-rows');
   tb.innerHTML = d.ingredients.map((i, n) => `<tr data-n="${n}" class="${i._flag ? 'flag' : ''}">
-    <td class="mv">${i._flag ? '<span class="flagi" title="' + esc(i._flag) + ' (click to dismiss)">⚠</span>' : ''}<button class="mvb" data-act="up" title="Move up">▲</button><button class="mvb" data-act="down" title="Move down">▼</button></td>
+    <td class="mv">${i._flag ? '<span class="flagi" title="' + esc(i._flag) + ' (click to dismiss)">⚠</span>' : ''}${AIF.mark(i.ai, ' Click to confirm it.')}<button class="mvb" data-act="up" title="Move up">▲</button><button class="mvb" data-act="down" title="Move down">▼</button></td>
     <td><input data-k="grp" list="dl-grp" value="${esc(i.grp)}" style="min-width:110px"></td>
     <td><input data-k="name" class="${unknownIng(i) ? 'unkin' : ''}" value="${esc(i.name)}" style="min-width:170px"><span class="unkw">${unkChip(i)}</span><span class="upfw">${upfBadge(i.name)}</span></td>
     <td><input data-k="amount" inputmode="decimal" value="${i.amount == null ? '' : esc(i.amount)}" style="width:86px"></td>
@@ -426,6 +433,8 @@ function drawRows() {
     dirty = true;
     queueMicrotask(() => { const w2 = $('.unkw', tr), ni = $('input[data-k=name]', tr); if (w2) w2.innerHTML = unkChip(i); if (ni) ni.classList.toggle('unkin', unknownIng(i)); unkNote(); });
     if (i._flag) { delete i._flag; tr.classList.remove('flag'); const fi = $('.flagi', tr); if (fi) fi.remove(); }
+    if ((k === 'amount' || k === 'unit') && i.ai) { delete i.ai; const am = $('.aimk', tr); if (am) am.remove(); }
+    if (k === 'amount' || k === 'name' || k === 'kind') queueMicrotask(paintGaps);
     if (k === 'amount') { const x = parseFloat(String(v).replace(',', '.')); i.amount = v.trim() === '' || isNaN(x) ? null : x; }
     else if (k === 'fat_frac') { const x = parseFloat(String(v).replace(',', '.')); i.fat_frac = v.trim() === '' || isNaN(x) ? null : Math.min(Math.max(x, 0), 100) / 100; }
     else if (k === 'salt_frac') { const x = parseFloat(String(v).replace(',', '.')); i.salt_frac = v.trim() === '' || isNaN(x) ? null : x / 100; if ((d.collection || 'sausage') !== 'sausage') i.kind = i.salt_frac == null ? 'other' : 'saltmix'; }
@@ -436,6 +445,7 @@ function drawRows() {
   tb.onclick = e => {
     const uk = e.target.closest('.unk'); if (uk) { addNormDialog(uk.dataset.unk, () => { drawRows(); }); return; }
     const fl = e.target.closest('.flagi'); if (fl) { delete d.ingredients[+fl.closest('tr').dataset.n]._flag; drawRows(); return; }
+    const am = e.target.closest('.aimk'); if (am) { delete d.ingredients[+am.closest('tr').dataset.n].ai; dirty = true; drawRows(); return; }
     const b = e.target.closest('button[data-act]'); if (!b) return;
     const n = +b.closest('tr').dataset.n, a = b.dataset.act; dirty = true;
     if (a === 'up' || a === 'down') V.mv = d.ingredients[n];   // the line stays selected while it moves
@@ -473,6 +483,17 @@ document.addEventListener('keydown', e => {   // Alt+Up / Alt+Down move the sele
   if (!V.mv || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
   const b = $('#mv-bar [data-mv="' + (e.key === 'ArrowUp' ? 'up' : 'down') + '"]'); if (b && !b.disabled) { e.preventDefault(); b.click(); }
 });
+/* the gaps line in the editor (5.8.0): what is missing, the AI fill-in button, and any curing agent over its limit */
+function paintGaps() {
+  const box = $('#ai-gaps'), d = V.draft; if (!box || !d) return;
+  const gaps = AIF.gapsRecipe(d), cc = AIF.cureCheck(d), key = AIR.hasKey();
+  let h = '';
+  if (cc.problems.length) h += cc.problems.map(p => '<p class="sigwarn"><b>⚠ ' + esc(p) + '</b></p>').join('');
+  else if (cc.limits) h += '<p class="help">Cure limits: Cure #1/#2 up to ' + fmtNum(cc.limits.cure, 2) + ' g, saltpetre up to ' + fmtNum(cc.limits.kno3, 2) + ' g (for ' + fmtNum(cc.limits.base) + ' g ' + (cc.limits.per.includes('meat') ? 'meat' : 'water') + '). Now: ' + fmtNum(cc.limits.cureNow, 2) + ' g and ' + fmtNum(cc.limits.kno3Now, 2) + ' g.</p>';
+  if (gaps.length) h += '<p class="row-inline"><span><b>Gaps:</b> ' + esc(gaps.map(g => g.t).join(', ')) + '.</span>' + (key ? '<button class="btn small" id="ai-fill" type="button">✦ AI fill in…</button>' : '<span class="help">(an API key in Settings lets the AI fill these in)</span>') + '</p>';
+  box.innerHTML = h; box.hidden = !h;
+  const b = $('#ai-fill'); if (b) b.onclick = () => AIF.go(() => AIF.fillRecipe(d), () => { renderEditor(); });
+}
 function unkNote() {
   const tb = $('#e-rows'); if (!tb || !V.draft) return;
   const names = V.draft.ingredients.filter(unknownIng).map(i => '“' + i.name + '”');
@@ -490,6 +511,7 @@ async function submitDraft() {
   const conv = (S.settings.conv_import !== false && body.collection === 'other') ? convertIngredients(body.ingredients, true) : [];   // typed or imported: grams and ml, the original goes in the note
   try {
     const out = d.id ? await api('PUT', '/api/recipes/' + d.id, body) : await api('POST', '/api/recipes', body);
+    if (!d.id && V.impQ) { await load(); dirty = false; V.imp = null; toast('Saved “' + out.name + '”'); if (importNext(out)) return; }
     await load(); dirty = false; V.imp = null; V.page = 'recipe'; V.id = out.id; V.edit = false; V.draft = null; delete scaleState[out.id]; V.coll = out.collection || V.coll; if (V.returnTo) { V.stab = V.returnTo; V.returnTo = null; V.page = 'settings'; } render(); toast(conv.length ? 'Saved. ' + plural(conv.length, 'amount') + ' converted to g or ml (the originals are in the notes)' : 'Saved');
   } catch (e) { toast(e.message, true); }
 }
