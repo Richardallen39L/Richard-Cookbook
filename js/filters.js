@@ -18,8 +18,12 @@ const FB = (function () {
     ['South Asia', ['Indian', 'Pakistani', 'Bangladeshi', 'Sri Lankan', 'Nepalese', 'Anglo-Indian']], ['East and South-East Asia', ['Chinese', 'Japanese', 'Korean', 'Thai', 'Vietnamese', 'Malaysian', 'Indonesian', 'Filipino']], ['Americas', ['American', 'Mexican', 'Canadian', 'Caribbean', 'Brazilian', 'Argentinian', 'Peruvian']]];
   const regionOf = c => { const x = REGIONS.find(r => r[1].some(n => n.toLowerCase() === String(c).toLowerCase())); return x ? x[0] : 'Elsewhere'; };
   const COUNTRIES = REGIONS.flatMap(r => r[1]);
+  /* 5.15.3: recipes the AI fill-in failed on, kept on this device until a later run succeeds for them */
+  const FAILK = 'rc.ai.fail';
+  const fails = () => { try { return JSON.parse(localStorage.getItem(FAILK) || '{}') || {}; } catch (e) { return {}; } };
+  const setFail = (id, err) => { const f = fails(); if (err) f[id] = { err: String(err).slice(0, 200), at: new Date().toISOString().slice(0, 16).replace('T', ' ') }; else delete f[id]; try { localStorage.setItem(FAILK, JSON.stringify(f)); } catch (e) {} };
   const st = { course: new Set(), origin: new Set(), main: new Set(), cat: new Set(), more: new Set(), sort: 'az', all: false, open: '' };
-  const MORE = () => [['dish', 'Dishes only (no blends, stocks, cures…)'], ['fav', '★ Favourites'], ['bad', V.coll === 'sausage' ? 'Salt out of range' : 'High salt'], ['ai', '✦ AI not yet checked'], ['dpm', 'Party data missing'], ['dpc', 'Party data not checked'], ['made', 'Has makes'], ['book', 'From a book in the Library'], ['nofb', 'Origin or main ingredient missing']];
+  const MORE = () => [['dish', 'Dishes only (no blends, stocks, cures…)'], ['aifail', '✦ AI fill-in failed'], ['fav', '★ Favourites'], ['bad', V.coll === 'sausage' ? 'Salt out of range' : 'High salt'], ['ai', '✦ AI not yet checked'], ['dpm', 'Party data missing'], ['dpc', 'Party data not checked'], ['made', 'Has makes'], ['book', 'From a book in the Library'], ['nofb', 'Origin or main ingredient missing']];
   const SORTS = [['az', 'A–Z by category'], ['name', 'A–Z'], ['changed', 'Recently changed'], ['made', 'Recently made']];
   const mainName = k => (mains().find(m => m[0] === k) || [k, k])[1];
   const isRecipeTab = () => TABIDS.has(V.coll) && !['cheese', 'library', 'parties', 'notes'].includes(V.coll);
@@ -35,6 +39,7 @@ const FB = (function () {
     if (skip !== 'cat' && st.cat.size && !st.cat.has(r.category || '')) return false;
     if (skip !== 'more') for (const m of st.more) {
       if (m === 'dish' && r.dp && r.dp.na) return false;
+      if (m === 'aifail' && !fails()[r.id]) return false;
       if (m === 'fav' && !r.favorite) return false;
       if (m === 'ai' && !AIF.hasAi(r)) return false;
       if (m === 'dpm' && DP.has(r)) return false;
@@ -115,7 +120,8 @@ const FB = (function () {
     tools.hidden = true; $('#q').value = ''; bar(); document.getElementById('fbar').hidden = false;   // 5.15.0: recipe tabs use the drop-downs; finding by name is the Search button
     const q = $('#q').value.trim().toLowerCase(), rs = list(q), total = scope().length;
     $('#count').textContent = rs.length + ' of ' + total + ' recipes' + (st.all ? ' in all tabs' : '');
-    const item = (r, g) => '<a style="--cat:' + catColour(g || r.category || 'x') + '" data-id="' + r.id + '" class="' + (V.page === 'recipe' && V.id === r.id ? 'sel' : '') + '">' + dotFor(r) + '<span class="nm">' + esc(r.name) + '</span>' +
+    const F = st.more.has('aifail') ? fails() : null;
+    const item = (r, g) => '<a style="--cat:' + catColour(g || r.category || 'x') + '" data-id="' + r.id + '" class="' + (V.page === 'recipe' && V.id === r.id ? 'sel' : '') + '"' + (F && F[r.id] ? ' title="' + esc('AI fill-in failed ' + F[r.id].at + ': ' + F[r.id].err) + '"' : '') + '>' + dotFor(r) + '<span class="nm">' + esc(r.name) + '</span>' +
       (collOf(r) !== V.coll ? '<span class="pill coll">' + esc(COLL_NAME[collOf(r)] || '') + '</span>' : '') + (r.favorite ? '<span class="fav">★</span>' : '') + '</a>';
     let h = '';
     if (st.sort === 'az') {
@@ -179,7 +185,7 @@ const FB = (function () {
     const todo = recs.filter(r => (pick.dp && needDp(r)) || (pick.fin && needFin(r)) || (pick.fb && needFb(r)));
     const pr = document.createElement('div'); pr.className = 'overlay'; pr.innerHTML = '<div class="modal"><h3>Filling in AI data</h3><p id="fb-p">Starting…</p><div class="row"><button class="btn" id="fb-stop">Stop</button></div></div>';
     document.body.appendChild(pr); let stop = false; pr.querySelector('#fb-stop').onclick = () => { stop = true; pr.querySelector('#fb-stop').disabled = true; pr.querySelector('#fb-p').textContent += ' (stopping after the ones in progress)'; };
-    let n = 0, bad = 0, na = 0; const q = todo.slice(), fails = [], at = new Date().toISOString().slice(0, 10), num = v => v == null || v === '' || !isFinite(+v) ? null : +v;
+    let n = 0, bad = 0, na = 0; const q = todo.slice(), failed = [], at = new Date().toISOString().slice(0, 10), num = v => v == null || v === '' || !isFinite(+v) ? null : +v;
     await Promise.all([0, 1, 2].map(async () => {
       while (q.length && !stop) {
         const r = q.shift();
@@ -190,15 +196,18 @@ const FB = (function () {
           else if (pick.fin && needFin(cur)) { const j = await DP.askFin(cur), d = body.dp;
             d.stop = String(j.stop || '').trim(); d.hold = String(j.hold || '').trim(); d.fin_where = String(j.fin_where || ''); d.fin_c = num(j.fin_c); d.fin_min = num(j.fin_min); d.fin_asked = true; if (d.stop || d.hold || d.fin_where) d.ai_fin = { at }; }
           if (!Object.keys(body.ai_fill).length) delete body.ai_fill;
-          await api('PUT', '/api/recipes/' + r.id, body); n++;
-        } catch (e) { bad++; fails.push(r.name + ': ' + (e.message || e)); if (/API 40[13]|No API key/.test(e.message || '')) stop = true; }
+          await api('PUT', '/api/recipes/' + r.id, body); n++; setFail(r.id, null);
+        } catch (e) { bad++; failed.push({ id: r.id, name: r.name, err: e.message || String(e) }); setFail(r.id, e.message || e); if (/API 40[13]|No API key/.test(e.message || '')) stop = true; }
         pr.querySelector('#fb-p').textContent = 'Done ' + n + ' of ' + todo.length + (bad ? ', ' + bad + ' failed' : '') + '…';
       }
     }));
     pr.remove(); await load(); render();
-    await modal('<h3>AI data filled in</h3><p>' + n + ' recipe' + (n === 1 ? '' : 's') + ' done' + (na ? ' (' + na + ' marked as not a dinner-party dish)' : '') + (q.length ? '; ' + q.length + ' not done (stopped)' : '') + (bad ? '; ' + bad + ' failed' : '') + '.</p>' +
-      (fails.length ? '<details><summary>Failures</summary><ul>' + fails.slice(0, 20).map(f => '<li>' + esc(f) + '</li>').join('') + '</ul></details>' : '') +
-      '<p class="help">More ▾ › ✦ AI not yet checked, Party data not checked, and Origin or main ingredient missing help you work through them. Run this again to retry any that failed.</p>', [{ label: 'OK', cls: 'primary', value: true }]);
+    const done = modal('<h3>AI data filled in</h3><p>' + n + ' recipe' + (n === 1 ? '' : 's') + ' done' + (na ? ' (' + na + ' marked as not a dinner-party dish)' : '') + (q.length ? '; ' + q.length + ' not done (stopped)' : '') + (bad ? '; ' + bad + ' failed' : '') + '.</p>' +
+      (failed.length ? '<p><b>Failed</b> (click one to open it):</p><ul class="faillist">' + failed.map(f => '<li><a data-go="' + f.id + '">' + esc(f.name) + '</a> <span class="muted">' + esc(f.err) + '</span></li>').join('') + '</ul><p class="help">They are also listed under More ▾ › ✦ AI fill-in failed until a later run succeeds. Run this again to retry them.</p>' : '') +
+      '<p class="help">More ▾ › ✦ AI not yet checked, Party data not checked, and Origin or main ingredient missing help you work through the rest.</p>', [{ label: 'OK', cls: 'primary', value: true }]);
+    const ov = [...document.querySelectorAll('.overlay')].pop();
+    if (ov) ov.querySelectorAll('[data-go]').forEach(a => a.onclick = () => { const id = +a.dataset.go; ov.querySelector('button.primary').click(); setTimeout(() => go('recipe', id), 50); });
+    await done;
   }
 
   /* ---------- Settings > Organisation: the main-ingredient groups ---------- */
