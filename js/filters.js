@@ -7,7 +7,10 @@
    ingredient) are recipe fields, set in the editor or filled in by the AI for all recipes from Tools (marked ✦).
    Cheese recipes are left out for now. The Search page is unchanged. */
 const FB = (function () {
-  const MAIN = [['meat', 'Meat'], ['poultry', 'Poultry and game'], ['fish', 'Fish and seafood'], ['veg', 'Vegetables, pulses and grains'], ['dairy', 'Cheese, eggs and dairy'], ['sweet', 'Sweet things and baking']];
+  /* 5.15.1: the main-ingredient groups are yours to edit (Settings > Organisation); [key, name, hint for the AI] */
+  const MAIN_DEF = [['meat', 'Meat', 'beef, pork, lamb, veal, mixed meats, sausages, charcuterie, offal'], ['poultry', 'Poultry and game', 'poultry, game birds, venison and other game'], ['fish', 'Fish and seafood', 'fish and shellfish'],
+    ['veg', 'Vegetables, pulses and grains', 'vegetables, pulses, grains, pasta, rice, savoury bread'], ['dairy', 'Cheese, eggs and dairy', 'cheese, eggs, milk'], ['sweet', 'Sweet things and baking', 'desserts, cakes, sweet baking, preserves']];
+  const mains = () => { const m = S && S.settings && Array.isArray(S.settings.mains) && S.settings.mains.length ? S.settings.mains : null; return m ? m.map(x => [x.k, x.label, x.hint || '']) : MAIN_DEF; };
   const REGIONS = [['British Isles', ['British', 'English', 'Scottish', 'Welsh', 'Irish', 'Cornish']], ['France', ['French', 'Breton', 'Alsatian', 'Provençal']], ['Italy', ['Italian', 'Sicilian']], ['Iberia', ['Spanish', 'Portuguese', 'Catalan', 'Basque']],
     ['Low Countries', ['Dutch', 'Belgian']], ['Central Europe', ['German', 'Austrian', 'Swiss', 'Polish', 'Czech', 'Slovak', 'Hungarian']], ['Nordic and Baltic', ['Swedish', 'Danish', 'Norwegian', 'Finnish', 'Icelandic', 'Estonian', 'Latvian', 'Lithuanian', 'Nordic']],
     ['Eastern Europe', ['Russian', 'Ukrainian', 'Belarusian', 'Romanian', 'Moldovan']], ['Balkans and Greece', ['Greek', 'Bulgarian', 'Serbian', 'Croatian', 'Slovenian', 'Bosnian', 'Albanian', 'Macedonian']],
@@ -18,7 +21,7 @@ const FB = (function () {
   const st = { course: new Set(), origin: new Set(), main: new Set(), cat: new Set(), more: new Set(), sort: 'az', all: false, open: '' };
   const MORE = () => [['dish', 'Dishes only (no blends, stocks, cures…)'], ['fav', '★ Favourites'], ['bad', V.coll === 'sausage' ? 'Salt out of range' : 'High salt'], ['ai', '✦ AI not yet checked'], ['dpm', 'Party data missing'], ['dpc', 'Party data not checked'], ['made', 'Has makes'], ['book', 'From a book in the Library'], ['nofb', 'Origin or main ingredient missing']];
   const SORTS = [['az', 'A–Z by category'], ['name', 'A–Z'], ['changed', 'Recently changed'], ['made', 'Recently made']];
-  const mainName = k => (MAIN.find(m => m[0] === k) || [k, k])[1];
+  const mainName = k => (mains().find(m => m[0] === k) || [k, k])[1];
   const isRecipeTab = () => TABIDS.has(V.coll) && !['cheese', 'library', 'parties', 'notes'].includes(V.coll);
   let lastMade = null;
   const made = () => { if (lastMade) return lastMade; lastMade = {}; Store.keys('makes/').filter(isMakePath).forEach(p => { const h = Store.get(p); if (h && h.rid && (!lastMade[h.rid] || h.start > lastMade[h.rid])) lastMade[h.rid] = h.start; }); setTimeout(() => { lastMade = null; }, 2000); return lastMade; };
@@ -28,7 +31,7 @@ const FB = (function () {
     const p = r.dp || {};
     if (skip !== 'course' && st.course.size && !(p.courses || []).some(c => st.course.has(c))) return false;
     if (skip !== 'origin' && st.origin.size && !st.origin.has(r.origin || '')) return false;
-    if (skip !== 'main' && st.main.size && !st.main.has(r.main || '')) return false;
+    if (skip !== 'main' && st.main.size && !st.main.has(mains().some(m => m[0] === r.main) ? r.main : '')) return false;
     if (skip !== 'cat' && st.cat.size && !st.cat.has(r.category || '')) return false;
     if (skip !== 'more') for (const m of st.more) {
       if (m === 'dish' && r.dp && r.dp.na) return false;
@@ -38,7 +41,7 @@ const FB = (function () {
       if (m === 'dpc' && !(DP.has(r) && r.dp.ai && !r.dp.na)) return false;
       if (m === 'made' && !made()[r.id]) return false;
       if (m === 'book' && !r.book) return false;
-      if (m === 'nofb' && r.origin && r.main) return false;
+      if (m === 'nofb' && r.origin && mains().some(x => x[0] === r.main)) return false;
       if (m === 'bad') { if (collOf(r) === 'sausage') { const s = calc(r, 1).status; if (s !== 'low' && s !== 'high') return false; } else if (saltStatusOther(saltAnalysis(r, 1), collOf(r)) !== 'high') return false; }
     }
     return true;
@@ -58,7 +61,8 @@ const FB = (function () {
     const base = scope().filter(r => pass(r, g)), cnt = {};
     const add = k => { cnt[k] = (cnt[k] || 0) + 1; };
     if (g === 'course') { base.forEach(r => ((r.dp && r.dp.courses) || []).forEach(add)); return DP.COURSES.map(c => [c[0], c[1], cnt[c[0]] || 0]); }
-    if (g === 'main') { base.forEach(r => add(r.main || '')); return MAIN.map(m => [m[0], m[1], cnt[m[0]] || 0]).concat(cnt[''] ? [['', 'Not set', cnt['']]] : []); }
+    if (g === 'main') { base.forEach(r => add(r.main || '')); const M = mains(), known = new Set(M.map(m => m[0])), lost = Object.keys(cnt).filter(k => k && !known.has(k)).reduce((a, k) => a + cnt[k], 0);
+      return M.map(m => [m[0], m[1], cnt[m[0]] || 0]).concat(cnt[''] || lost ? [['', 'Not set', (cnt[''] || 0) + lost]] : []); }
     if (g === 'origin') { base.forEach(r => add(r.origin || '')); return Object.keys(cnt).sort((a, b) => (a === '') - (b === '') || regionOf(a).localeCompare(regionOf(b)) || a.localeCompare(b)).map(k => [k, k || 'Not set', cnt[k], k ? regionOf(k) : 'Not set']); }
     if (g === 'cat') { base.forEach(r => add(r.category || '')); return Object.keys(cnt).sort((a, b) => (a === '') - (b === '') || a.localeCompare(b)).map(k => [k, k || 'Uncategorised', cnt[k]]); }
     if (g === 'more') { const all = scope().filter(r => pass(r, 'more')); return MORE().map(m => { const save = new Set(st.more); st.more = new Set([m[0]]); const n = all.filter(r => pass(r)).length; st.more = save; return [m[0], m[1], n]; }); }
@@ -127,7 +131,7 @@ const FB = (function () {
   function editorHtml(d) {
     const a = d.ai_fill || {}, mk = k => a[k] ? AIF.mark(a[k], ' Change it, or click to confirm.') : '';
     return '<label class="f" style="position:relative">Origin ' + '<span data-aio="origin">' + mk('origin') + '</span><input id="e-origin" value="' + esc(d.origin || '') + '" placeholder="e.g. Polish" autocomplete="off"><div id="e-osug" class="osug" hidden></div></label>' +
-      '<label class="f">Main ingredient <span data-aio="main">' + mk('main') + '</span><select id="e-main"><option value="">(not set)</option>' + MAIN.map(m => '<option value="' + m[0] + '"' + (d.main === m[0] ? ' selected' : '') + '>' + m[1] + '</option>').join('') + '</select></label>';
+      '<label class="f">Main ingredient <span data-aio="main">' + mk('main') + '</span><select id="e-main"><option value="">(not set)</option>' + mains().map(m => '<option value="' + esc(m[0]) + '"' + (d.main === m[0] ? ' selected' : '') + '>' + esc(m[1]) + '</option>').join('') + '</select></label>';
   }
   function bindEditor(d, markDirty) {
     const o = document.getElementById('e-origin'), m = document.getElementById('e-main'); if (!o) return;
@@ -154,16 +158,16 @@ const FB = (function () {
     const res = await Library.ai.call({ model: Library.ai.model(), max_tokens: 200,
       system: 'You classify recipes for a British home cook. Reply with ONE JSON object only.',
       messages: [{ role: 'user', content: JSON.stringify({ recipe: r.name, category: r.category || '', notes: (r.notes || '').slice(0, 400), ingredients: r.ingredients.slice(0, 30).map(i => [i.amount, i.unit, i.name].filter(x => x != null && x !== '').join(' ')) }) +
-        '\n\nReply {"origin": string (the country the dish comes from, as an adjective in UK English: "British", "French", "Polish", "Swedish"…; "International" only if it truly has none), "main": one of "meat" (beef, pork, lamb, veal, mixed meats, sausages, charcuterie, offal), "poultry" (poultry, game birds, venison and other game), "fish" (fish and seafood), "veg" (vegetables, pulses, grains, pasta, rice, savoury bread), "dairy" (cheese, eggs, milk), "sweet" (desserts, cakes, sweet baking, preserves) — ONE group, by the principal ingredient}' }] });
+        '\n\nReply {"origin": string (the country the dish comes from, as an adjective in UK English: "British", "French", "Polish", "Swedish"…; "International" only if it truly has none), "main": one of ' + mains().map(m => '"' + m[0] + '" (' + (m[2] || m[1]) + ')').join(', ') + ' — ONE group, by the principal ingredient or what the recipe is (a sauce or pickle goes by what it is, if a group fits)}' }] });
     const t = (res.content || []).filter(b => b.type === 'text').map(b => b.text || '').join(''), s = t.indexOf('{'), e = t.lastIndexOf('}');
     let j = null; try { j = JSON.parse(t.slice(s, e + 1)); } catch (x) {} if (!j) throw new Error('the AI did not return a usable answer');
-    return { origin: String(j.origin || '').trim(), main: MAIN.some(m => m[0] === j.main) ? j.main : '' };
+    return { origin: String(j.origin || '').trim(), main: mains().some(m => m[0] === j.main) ? j.main : '' };
   }
   async function batch() {
     if (!AIR.hasKey()) { toast('This needs an API key: Settings, AI and Library', true); return; }
-    const todo = S.recipes.filter(r => r.collection !== 'cheese' && (!r.origin || !r.main || !DP.has(r)));
+    const okMain = r => mains().some(m => m[0] === r.main), todo = S.recipes.filter(r => r.collection !== 'cheese' && (!r.origin || !okMain(r) || !DP.has(r)));
     if (!todo.length) { toast('Every recipe already has its course, origin and main ingredient'); return; }
-    const nf = todo.filter(r => !r.origin || !r.main).length, nd = todo.filter(r => !DP.has(r)).length;
+    const nf = todo.filter(r => !r.origin || !okMain(r)).length, nd = todo.filter(r => !DP.has(r)).length;
     const ok = await modal('<h3>Fill in the filters for all recipes</h3><p><b>' + todo.length + '</b> recipe' + (todo.length === 1 ? '' : 's') + ' need something (cheese-making recipes left out): ' + nf + ' without an origin or main ingredient, ' + nd + ' without dinner-party data (which holds the course).</p>' +
       '<p>The AI fills in only what is missing, marked ✦ for you to check. Each recipe is saved as it is done (History keeps the earlier version). Expect about a penny a recipe. You can stop at any time.</p>', [{ label: 'Cancel', value: false }, { label: 'Start', cls: 'primary', value: true }]);
     if (!ok) return;
@@ -175,7 +179,7 @@ const FB = (function () {
         const r = q.shift();
         try {
           const cur = S.recipes.find(x => x.id === r.id); if (!cur) continue; const body = clone(cur); body.ai_fill = body.ai_fill || {};
-          if (!cur.origin || !cur.main) { const c = await classify(cur); if (!cur.origin && c.origin) { body.origin = c.origin; body.ai_fill.origin = { at }; } if (!cur.main && c.main) { body.main = c.main; body.ai_fill.main = { at }; } }
+          if (!cur.origin || !okMain(cur)) { const c = await classify(cur); if (!cur.origin && c.origin) { body.origin = c.origin; body.ai_fill.origin = { at }; } if (!okMain(cur) && c.main) { body.main = c.main; body.ai_fill.main = { at }; } }
           if (!DP.has(cur)) { const x = await DP.ask(cur); body.dp = x.dp; }
           await api('PUT', '/api/recipes/' + r.id, body); n++;
         } catch (e) { bad++; fails.push(r.name + ': ' + (e.message || e)); if (/API 40[13]|No API key/.test(e.message || '')) stop = true; }
@@ -186,5 +190,24 @@ const FB = (function () {
     await modal('<h3>Filters filled in</h3><p>' + n + ' recipe' + (n === 1 ? '' : 's') + ' done' + (q.length ? '; ' + q.length + ' not done (stopped)' : '') + (bad ? '; ' + bad + ' failed' : '') + '.</p>' +
       (fails.length ? '<details><summary>Failures</summary><ul>' + fails.slice(0, 20).map(f => '<li>' + esc(f) + '</li>').join('') + '</ul></details>' : '') + '<p class="help">More ▾ › ✦ AI not yet checked lists them for checking.</p>', [{ label: 'OK', cls: 'primary', value: true }]);
   }
-  return { render, editorHtml, bindEditor, batch, MAIN, mainName, regionOf };
+  /* ---------- Settings > Organisation: the main-ingredient groups ---------- */
+  function settingsCard() {
+    const M = mains(), cnt = {}; S.recipes.forEach(r => { if (r.main) cnt[r.main] = (cnt[r.main] || 0) + 1; });
+    return '<h2>Main ingredient groups</h2><p class="help">The groups in the Main ingredient drop-down, and the choices the AI picks from. Rename freely: recipes keep their group. A recipe whose group you delete shows as Not set (Tools › Fill in the filters puts it in a group again).</p>' +
+      '<table class="edit"><thead><tr><th>Name</th><th>What goes in it (tells the AI)</th><th>Recipes</th><th></th></tr></thead><tbody>' +
+      M.map((m, k) => '<tr data-mk="' + esc(m[0]) + '"><td><input data-ml="' + k + '" value="' + esc(m[1]) + '"></td><td><input data-mh="' + k + '" value="' + esc(m[2]) + '" style="min-width:280px"></td><td class="num">' + (cnt[m[0]] || 0) + '</td><td><button class="mvb" data-md="' + k + '" title="Delete this group">✕</button></td></tr>').join('') +
+      '</tbody></table><p class="row-inline"><button class="btn small" id="mg-add">＋ Add a group</button><button class="btn small primary" id="mg-save">Save groups</button></p>';
+  }
+  function bindSettingsCard(card) {
+    let M = mains().map(m => ({ k: m[0], label: m[1], hint: m[2] }));
+    const redraw = () => { S.settings.mains = M; card.innerHTML = settingsCard(); bindSettingsCard(card); };
+    card.querySelectorAll('[data-ml]').forEach(i => i.oninput = () => { M[+i.dataset.ml].label = i.value; });
+    card.querySelectorAll('[data-mh]').forEach(i => i.oninput = () => { M[+i.dataset.mh].hint = i.value; });
+    card.querySelectorAll('[data-md]').forEach(b => b.onclick = async () => { const g = M[+b.dataset.md], n = S.recipes.filter(r => r.main === g.k).length;
+      if (n && !(await confirmBox('<h3>Delete “' + esc(g.label) + '”?</h3><p>' + n + ' recipe' + (n === 1 ? '' : 's') + ' will show as Not set.</p>', 'Delete', true))) return; M.splice(+b.dataset.md, 1); redraw(); });
+    card.querySelector('#mg-add').onclick = () => { M.push({ k: 'g' + Date.now().toString(36), label: 'New group', hint: '' }); redraw(); const ins = card.querySelectorAll('[data-ml]'); const last = ins[ins.length - 1]; if (last) { last.focus(); last.select(); } };
+    card.querySelector('#mg-save').onclick = async () => { M = M.filter(m => m.label.trim()).map(m => ({ k: m.k, label: m.label.trim(), hint: m.hint.trim() })); if (!M.length) { toast('Keep at least one group', true); return; }
+      try { await api('PUT', '/api/settings', { mains: M }); await load(); toast('Main ingredient groups saved'); card.innerHTML = settingsCard(); bindSettingsCard(card); } catch (e) { toast(e.message, true); } };
+  }
+  return { render, editorHtml, bindEditor, batch, mains, mainName, regionOf, settingsCard, bindSettingsCard };
 })();

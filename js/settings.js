@@ -10,6 +10,7 @@ function renderSettings() {
   <div class="card"><h2>Text size</h2><p class="help">Makes the text bigger or smaller on this device only (the tablet and the PC each keep their own choice). Printing always uses the normal size.</p><div class="row-inline" id="ts-row">${TEXT_SIZES.map(t => `<label class="btn ${textSizeKey() === t[0] ? 'on' : ''}" style="cursor:pointer"><input type="radio" name="tsz" value="${t[0]}" ${textSizeKey() === t[0] ? 'checked' : ''} hidden> ${t[1]}</label>`).join('')}</div></div>
   <div class="card" id="tabs-card"></div>
   <div class="card" id="cats-card"></div>
+  <div class="card" id="mains-card"></div>
   </div><div class="stab" data-st="salt">
   <div class="card"><h2>Salt targets (% of meat + fat)</h2>
     <div class="form-grid" style="max-width:640px">
@@ -143,7 +144,7 @@ function renderSettings() {
     const cleanNorms = norms.filter(n => n.match && (n.salt != null || n.each != null || n.fat != null || n.liquid != null));
     try { await api('PUT', '/api/settings', Object.assign(convPatch(), { salt_targets: { fresh: [f0, f1], cured: [c0, c1] }, units: un, salt_targets_other: ot, fat_targets: ft, ingredient_norms: cleanNorms, norms_version: NORMS_VERSION, meat_words_extra: $('#mw-extra').value.trim(), count_units: cu, upf_flags: flags.filter(x => String(x.kw || '').trim()) })); await load(); render(); toast('Settings saved'); } catch (e) { toast(e.message, true); }
   };
-  drawTabsCard(); drawCatsCard();
+  drawTabsCard(); drawCatsCard(); { const mc = $('#mains-card'); if (mc) { mc.innerHTML = FB.settingsCard(); FB.bindSettingsCard(mc); } }
   const stNow = () => { const e = $('#sync-now-state'); if (e) e.textContent = ($('#sync') || {}).textContent || ''; }; stNow();
   $('#d-sync').onclick = async () => { await syncNow(); render(); toast('Synced'); };
   $('#d-status').onclick = showDiag;
