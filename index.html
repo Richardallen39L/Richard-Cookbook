@@ -327,6 +327,13 @@ body.ps .cb #sheet{display:block}}
 .lbthumb{border:1px solid var(--line);background:var(--grey-bg);border-radius:8px;padding:4px;cursor:zoom-in;min-width:90px;min-height:120px;color:var(--muted)}
 .lbthumb img{display:block;max-width:180px;max-height:240px;border-radius:5px}
 .card textarea{width:100%;box-sizing:border-box;font:inherit}
+/* Where do I look? (5.5.0) */
+.lbtier{margin:14px 0 6px;font-size:calc(14px*var(--ts,1))}.lbtier .muted{font-weight:400;font-size:calc(12px*var(--ts,1))}
+#lb-find a.lbhit{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;color:inherit;text-decoration:none;border:1px solid transparent}
+#lb-find a.lbhit:hover,#lb-find a.lbhit.sel{background:var(--accent-soft);border-color:var(--accent)}
+#lb-find a.lbhit img,#lb-find .lbnoimg{width:34px;height:46px;object-fit:cover;border-radius:3px;flex:none;background:var(--grey-bg)}
+#lb-find .why{color:var(--muted)}
+#lb-fq{padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--input);color:var(--ink);font:inherit}
 </style>
 </head>
 <body>
@@ -359,6 +366,7 @@ body.ps .cb #sheet{display:block}}
       <button class="mi" id="b-fat">Fat report</button>
       <button class="mi" id="b-ranges" title="Salt ranges">Salt ranges</button>
       <button class="mi" id="b-refs">Reference tables</button>
+      <button class="mi" id="mi-where" title="Which of my cookbooks should I look in?">Where do I look…</button>
       <button class="mi" data-settings="meas">Conversions</button>
       <button class="mi" data-settings="unk">Unrecognised ingredients</button></div></div>
     <div class="menu" data-menu="settings"><button class="mbtn" aria-haspopup="true">Settings</button><div class="mpanel" hidden>

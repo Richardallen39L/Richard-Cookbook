@@ -20,6 +20,7 @@
   const via = (a, b) => { $(a).onclick = () => $(b).click(); };
   via('#mi-new', '#b-new'); via('#mi-import', '#b-new'); via('#mi-search', '#b-search'); via('#mi-list', '#b-nav');
   via('#mi-back', '#nav-back'); via('#mi-fwd', '#nav-fwd');
+  $('#mi-where').onclick = () => Library.openFinder();
   $('#mi-cheese-import').onclick = () => Cheese.importLegacy();
   $('#mi-about').onclick = () => toast('Richard Cookbook v' + VERSION + ', built on Recipe Book 4.0.0');
 })();

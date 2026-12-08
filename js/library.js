@@ -1,5 +1,5 @@
 'use strict';
-/* ====================== Library: the cookbook library (5.4.0) ======================
+/* ====================== Library: the cookbook library (5.4.0; Where do I look? 5.5.0) ======================
    Records live in Drive: Recipe Book Data/library/books.json (records + thumbnails), seen.json (photo fingerprints),
    cover-<id>.txt (full cover as a data URL, fetched on click). The library folder is not part of the normal sync
    (Drive.lib* methods), so covers never go into browser storage with the recipes. */
@@ -9,6 +9,7 @@ const Library = (function () {
   const K = { key: 'rc.ai.key', model: 'rc.ai.model', srch: 'rc.ai.searches', cache: 'rc.lib.cache' };
   const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } } };
   const LB = { books: [], seen: [], loaded: false, loading: false, err: '', sel: null, covers: {}, pending: false, filter: 'all' };
+  const FD = { q: '', busy: false, err: '', res: null, mode: '', usage: null, understood: '', note: '', noAi: false };
   const SYSTEM = "You catalogue a private cookbook library for a British home cook (metric, UK suppliers). Your records help a recipe app answer: 'which of my books should I look in for this kind of dish?'";
   const PROMPT = "The image is a photo of a cookbook. Identify the book and return ONE JSON object, nothing else (no markdown fences, no commentary before or after).\n\nUse web search (at most 3 searches) only if needed to confirm the book and learn what it covers. If the cover is unambiguous and you know the book well, you may skip searching.\n\nJSON fields:\n{\n \"kind\": \"front_cover\" | \"spine\" | \"back_cover\" | \"barcode\" | \"contents_or_index\" | \"not_a_book\",\n \"rotate_clockwise\": 0 | 90 | 180 | 270,   // degrees to turn the photo clockwise so the text reads upright\n \"title\": string,        // as printed on the cover (original language and spelling, with subtitle if printed) but in normal capitalisation: do not copy all-lowercase or all-caps styling\n \"author\": string,       // person or organisation names credited on the cover, normal capitalisation, no 'by'/'compiled by' words; put a role in brackets if it is not the main author, e.g. \"Angela Currie (compiler)\". Use \"(no author on cover)\" ONLY if the cover prints no credit at all\n \"author_found\": string | null,   // author or publisher found by search when none is printed, else null\n \"language\": string,     // language of the book, e.g. \"English\", \"French\"\n \"encyclopaedic\": boolean,   // true ONLY for comprehensive reference works (Larousse Gastronomique, Mrs Beeton, Food in England type); false for ordinary general, regional, specialist or chef books\n \"fallback_for\": string | null,  // if encyclopaedic: the cuisine/region it is the general authority for, e.g. \"British\", \"French\"; else null\n \"good_for\": string,     // max 45 words, British English, plain. Cuisine/region, strongest areas, which courses it covers (especially starters and desserts), traditional or modern. Say only what the cover or a source supports; do not invent chapters or recipes; if contents unknown say so.\n \"confidence\": \"high\" | \"medium\" | \"low\",   // confidence you have the right book\n \"content_basis\": \"seen\" | \"described\" | \"inferred\",   // how well 'good_for' is supported: seen = chapter list or contents found; described = publisher/retailer/review description found; inferred = from the cover, title or your own knowledge only\n \"source_note\": string,  // max 25 words: what the record rests on (cover only / own knowledge / which source). No ISBNs or publication details.\n \"sources\": [string]     // up to 3 URLs actually used, else []\n}\nNo dietary, health or safety commentary. If kind is not front_cover or spine, still fill kind and rotate_clockwise and put a brief reason in source_note; the other fields may be empty strings.";
   const cfg = () => ({ key: ls.get(K.key, ''), model: ls.get(K.model, MODEL_DEF) || MODEL_DEF, searches: Math.max(0, Math.min(5, +ls.get(K.srch, '3') || 0)) });
@@ -179,10 +180,11 @@ const Library = (function () {
       '<div class="meta">' + (LB.loaded ? n + ' book' + (n === 1 ? '' : 's') + ', ' + ne + ' encyclopaedic' : (LB.loading ? 'Loading from Drive…' : '')) + '</div></div>';
     if (LB.err) h += '<div class="card"><p class="sigwarn">' + esc(LB.err) + '</p></div>';
     if (LB.pending) h += '<div class="card"><p class="sigwarn">The latest changes are not saved to Drive yet.</p><button class="btn" id="lb-retry">Try saving now</button></div>';
+    if (LB.loaded && n) h += finderHtml();
     const b = LB.books.find(x => x.id === LB.sel);
     if (b) h += detail(b);
     else if (LB.loaded && !n) h += '<div class="card"><h2>Your cookbook library</h2><p>Nothing here yet. Use <b>Add books</b> to photograph front covers one at a time (the AI reads each cover and drafts a record you confirm), or <b>Import library file</b> to bring in the file made by the laptop test script.</p><p class="help">An API key is needed for Add books: Settings, AI &amp; Library.</p></div>';
-    else if (LB.loaded) h += '<div class="card"><h2>Pick a book</h2><p class="muted">Choose a book from the list on the left. The thumbnail opens the full cover.</p></div>';
+    else if (LB.loaded && !FD.res) h += '<div class="card"><h2>Pick a book</h2><p class="muted">Choose a book from the list on the left, or ask <b>Where do I look?</b> above. The thumbnail opens the full cover.</p></div>';
     m.innerHTML = h; bind();
   }
   function detail(b) {
@@ -201,6 +203,7 @@ const Library = (function () {
     const q = id => document.getElementById(id);
     if (q('lb-add')) q('lb-add').onclick = addBooks; if (q('lb-imp')) q('lb-imp').onclick = importFile;
     if (q('lb-rel')) q('lb-rel').onclick = async () => { if (dirty && !(await confirmBox('<h3>Discard your changes?</h3>', 'Discard', true))) return; dirty = false; LB.loaded = false; loadLib(true); };
+    bindFinder();
     if (q('lb-retry')) q('lb-retry').onclick = async () => { try { await saveBooks(); await saveSeen(); toast('Saved to Drive'); show(); } catch (e) { toast('Still could not save: ' + e.message, true); } };
     const b = LB.books.find(x => x.id === LB.sel); if (!b || !q('lb-card')) return;
     ['lb-t', 'lb-a', 'lb-g', 'lb-e', 'lb-f', 'lb-c'].forEach(id => { q(id).oninput = q(id).onchange = () => { dirty = true; }; });
@@ -319,8 +322,109 @@ const Library = (function () {
     prog.remove(); toast(msg, failed > 0); renderList(); show();
   }
 
+
+  /* ---------- Where do I look? (5.5.0): rank the library's books for a dish or theme ----------
+     Tiers: specialist/regional first, general books next, encyclopaedic fallbacks last. The AI ranks from the records only
+     (title, author, good-for note, encyclopaedic flag and region, linked recipes); no web search, so a query costs well under a penny.
+     The tier of a book is fixed by its record (an encyclopaedic book is always a fallback). Without a key, or if the API fails,
+     a plain keyword match is used instead and says so. */
+  const TIERS = [['specialist', 'Look here first', 'Specialist or regional books that match'], ['general', 'Worth a look', 'General books likely to cover it'], ['fallback', 'Fallback authorities', 'Encyclopaedic books for the tradition']];
+  const FIND_SYS = "You help a British home cook decide which of his own cookbooks to look in for a dish, ingredient, course or theme. You see only the catalogue records below, not the books.\n\n" +
+    "Rank books into three tiers:\n- specialist: the book's cuisine, region or subject specifically matches the request (a Polish book for bigos; a curing book for a cured duck starter; a baking book for rye bread).\n" +
+    "- general: a general or chef's book that plausibly covers this course or kind of dish, without being specific to it.\n- fallback: encyclopaedic books only (marked ENC). Include one only when its region (fallback for) matches the request's cuisine, or when the request is about a classic of that tradition. They are the authority on how a dish is traditionally done.\n\n" +
+    "Rules: a book counts as general for every course unless its title or note says it covers only one course or subject. Linked RC recipes are strong evidence. Never claim a specific recipe is in a book unless its note or linked recipes say so: write 'likely' or 'may' otherwise. Prefer traditional sources. " +
+    "Return at most 6 specialist plus general books in total and at most 2 fallbacks; fewer is fine, and say so in note if nothing specialist exists. Do not pad with weak matches.\n\n" +
+    "Reply with ONE JSON object only, no markdown:\n{\"understood\": string (max 15 words: what you took the request to mean, with cuisine/region if any), \"picks\": [{\"id\": string, \"tier\": \"specialist\"|\"general\"|\"fallback\", \"why\": string (max 25 words, British English)}], \"note\": string (max 30 words, or empty)}\nList picks best first within each tier.";
+  const libBlock = () => 'THE LIBRARY (one book per line: id | title | author | language | ENC fallback-for, if encyclopaedic | good for | linked RC recipes)\n' +
+    LB.books.map(b => [b.id, b.title, b.author, b.language || '', b.encyclopaedic ? 'ENC ' + (b.fallback_for || 'general') : '', (b.good_for || '').replace(/\s+/g, ' '), (b.rc_recipes || []).join('; ')].join(' | ')).join('\n');
+  const tierOf = (b, t) => b.encyclopaedic ? 'fallback' : (t === 'specialist' ? 'specialist' : 'general');
+  function tidyPicks(picks) {
+    const seen = new Set(), out = [];
+    (Array.isArray(picks) ? picks : []).forEach(p => { const b = p && LB.books.find(x => x.id === String(p.id)); if (!b || seen.has(b.id)) return; seen.add(b.id); out.push({ id: b.id, tier: tierOf(b, p.tier), why: String(p.why || '').trim() }); });
+    const ord = { specialist: 0, general: 1, fallback: 2 };
+    return out.map((p, i) => [p, i]).sort((a, b) => (ord[a[0].tier] - ord[b[0].tier]) || (a[1] - b[1])).map(x => x[0]);
+  }
+  async function aiFind(q) {
+    const c = cfg();
+    const r = await aiCall({ model: c.model, max_tokens: 1200, system: [{ type: 'text', text: FIND_SYS }, { type: 'text', text: libBlock(), cache_control: { type: 'ephemeral' } }],
+      messages: [{ role: 'user', content: 'Request: ' + q }] });
+    const text = (r.content || []).filter(b => b.type === 'text').map(b => b.text || '').join('');
+    let j = null; const m = text.match(/\{[\s\S]*\}/); if (m) { try { j = JSON.parse(m[0]); } catch (e) {} }
+    if (!j || !Array.isArray(j.picks)) throw new Error('the AI did not return a usable answer');
+    const u = r.usage || {};
+    return { picks: tidyPicks(j.picks), understood: String(j.understood || ''), note: String(j.note || ''), usage: { in: u.input_tokens || 0, out: u.output_tokens || 0, cached: u.cache_read_input_tokens || 0, wrote: u.cache_creation_input_tokens || 0 } };
+  }
+  /* keyword match: every query word that is in a book's title, note, region or linked recipes scores; title hits count double. */
+  const STOP = new Set(['for', 'with', 'from', 'in', 'on', 'to', 'recipe', 'recipes', 'dish', 'dishes', 'how', 'make', 'making', 'some', 'something', 'good', 'book', 'books', 'traditional', 'classic']);
+  const stem = w => w.length > 4 ? w.replace(/(es|s)$/, '') : w;
+  function keywordFind(q) {
+    const raw = norm(q).split(' ').filter(w => w.length > 2 && !STOP.has(w)), words = raw.map(stem);
+    if (!words.length) return { picks: [], understood: '', note: 'No useful words to match. Try a dish, ingredient, course or country.' };
+    const hits = (txt, w) => norm(txt).split(' ').map(stem).includes(w);
+    const scored = LB.books.map(b => {
+      let s = 0; const got = [];
+      words.forEach(w => { const t = hits(b.title, w) ? 2 : 0, o = hits(b.good_for + ' ' + (b.fallback_for || '') + ' ' + (b.rc_recipes || []).join(' '), w) ? 1 : 0; if (t + o) { s += t + o; got.push(raw[words.indexOf(w)]); } });
+      return { b, s, got };
+    }).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
+    const best = scored.length ? scored[0].s : 0;
+    const picks = scored.filter(x => x.b.encyclopaedic ? x.b.fallback_for && words.some(w => hits(x.b.fallback_for, w)) : true).slice(0, 8)
+      .map(x => ({ id: x.b.id, tier: x.b.encyclopaedic ? 'fallback' : (x.s >= Math.max(3, best) ? 'specialist' : 'general'), why: 'Matches: ' + x.got.join(', ') }));
+    return { picks: tidyPicks(picks), understood: '', note: picks.length ? '' : 'No book mentions those words. The AI search understands dishes and regions better.' };
+  }
+  async function runFind() {
+    const inp = document.getElementById('lb-fq'); const q = (inp ? inp.value : FD.q).trim(); if (!q) { toast('Type a dish, ingredient, course or theme', true); return; }
+    FD.q = q; FD.busy = true; FD.err = ''; FD.res = null; FD.usage = null; FD.understood = ''; FD.note = ''; show(true);
+    const useAi = !FD.noAi && cfg().key;
+    try {
+      const r = useAi ? await aiFind(q) : keywordFind(q);
+      Object.assign(FD, { res: r.picks, understood: r.understood, note: r.note, usage: r.usage || null, mode: useAi ? 'ai' : 'kw' });
+    } catch (e) {
+      const r = keywordFind(q);
+      Object.assign(FD, { res: r.picks, understood: '', note: r.note, mode: 'kw', err: 'The AI search failed (' + (e.message || e) + '), so this is a keyword match only.' });
+    }
+    FD.busy = false; show(true);
+  }
+  function finderHtml() {
+    let h = '<div class="card" id="lb-find"><h2>Where do I look?</h2><div class="row-inline"><input id="lb-fq" style="flex:1;min-width:220px" value="' + esc(FD.q) + '" placeholder="A dish, ingredient, course or theme, e.g. cold duck starter, Estonian rye bread" autocomplete="off">' +
+      '<button class="btn primary" id="lb-fgo"' + (FD.busy ? ' disabled' : '') + '>' + (FD.busy ? 'Looking…' : 'Find books') + '</button>' + (FD.res || FD.err ? '<button class="btn" id="lb-fclr">Clear</button>' : '') + '</div>' +
+      '<label class="chk" style="display:inline-flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="lb-fnoai" style="width:auto"' + (FD.noAi || !cfg().key ? ' checked' : '') + (cfg().key ? '' : ' disabled') + '> Keyword match only (free, no AI)' + (cfg().key ? '' : ': no API key on this device') + '</label>';
+    if (FD.busy) h += '<p class="muted">Ranking ' + LB.books.length + ' books…</p>';
+    if (FD.err) h += '<p class="sigwarn">' + esc(FD.err) + '</p>';
+    if (FD.res) {
+      if (FD.understood) h += '<p class="help">Read as: ' + esc(FD.understood) + '</p>';
+      if (!FD.res.length) h += '<p class="muted">No book in the library looks right for this.</p>';
+      TIERS.forEach(([t, head, sub]) => {
+        const ps = FD.res.filter(p => p.tier === t); if (!ps.length) return;
+        h += '<h3 class="lbtier">' + esc(head) + ' <span class="muted">' + esc(sub) + '</span></h3>' + ps.map(p => {
+          const b = LB.books.find(x => x.id === p.id); return '<a class="lbhit' + (LB.sel === b.id ? ' sel' : '') + '" data-hit="' + esc(b.id) + '">' + (b.thumb ? '<img alt="" src="' + esc(b.thumb) + '">' : '<span class="lbnoimg"></span>') +
+            '<span><b>' + esc(b.title) + '</b> <span class="muted">' + esc(b.author) + '</span>' + (b.confirmed ? '' : ' <span class="pill" title="Not yet checked by you">?</span>') + '<br><span class="why">' + esc(p.why) + '</span></span></a>';
+        }).join('');
+      });
+      if (FD.note) h += '<p class="help">' + esc(FD.note) + '</p>';
+      const u = FD.usage; h += '<p class="help">' + (FD.mode === 'ai' ? 'Ranked by the AI from your records' + (u ? ' (tokens in/out ' + (u.in + u.cached + u.wrote) + ' / ' + u.out + (u.cached ? ', ' + u.cached + ' from cache' : '') + ')' : '') + '. It knows the books only by their good-for notes, so better notes give better answers.' : 'Keyword match only.') + '</p>';
+    }
+    return h + '</div>';
+  }
+  function bindFinder() {
+    const q = id => document.getElementById(id); if (!q('lb-fq')) return;
+    q('lb-fgo').onclick = runFind; q('lb-fq').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); runFind(); } };
+    q('lb-fq').oninput = () => { FD.q = q('lb-fq').value; };
+    q('lb-fnoai').onchange = () => { FD.noAi = q('lb-fnoai').checked; };
+    if (q('lb-fclr')) q('lb-fclr').onclick = () => { Object.assign(FD, { q: '', res: null, err: '', usage: null, understood: '', note: '' }); show(true); q('lb-fq') && q('lb-fq').focus(); };
+    document.querySelectorAll('#lb-find [data-hit]').forEach(a => a.onclick = async () => {
+      if (dirty && !(await confirmBox('<h3>Discard your changes?</h3>', 'Discard', true))) return; dirty = false; LB.sel = a.dataset.hit; renderList(); show(true);
+      const c = document.getElementById('lb-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+  /* Tools > Where do I look…: open the Library tab with the box focused */
+  async function openFinder() {
+    if (V.coll !== 'library') await setColl('library'); else if (V.page !== 'library') await go('library');
+    if (V.coll !== 'library') return; if (!LB.loaded) await loadLib();
+    const i = document.getElementById('lb-fq'); if (i) { i.scrollIntoView({ block: 'start' }); i.focus(); i.select(); }
+  }
+
   /* ---------- settings panel ---------- */
-  const settingsHtml = () => '<div class="card"><h2>AI (Claude API) and Library</h2><p class="help">Used only to read book covers in the Library tab. The key is kept in this browser on this device (not in Drive) and is sent only to Anthropic. Set a spend limit for the key in the Claude Console.</p>' +
+  const settingsHtml = () => '<div class="card"><h2>AI (Claude API) and Library</h2><p class="help">Used in the Library tab to read book covers and to answer Where do I look? The key is kept in this browser on this device (not in Drive) and is sent only to Anthropic. Set a spend limit for the key in the Claude Console.</p>' +
     '<div class="form-grid"><label class="f">API key<input type="password" id="ai-key" autocomplete="off" placeholder="sk-ant-…"></label><label class="f">Model<input id="ai-model"></label><label class="f">Web searches per book (0–5)<input type="number" id="ai-srch" min="0" max="5"></label></div>' +
     '<div class="row-inline"><button class="btn primary" id="ai-save">Save</button><button class="btn" id="ai-test">Test API and web search</button></div><pre id="ai-out" class="rich" style="white-space:pre-wrap"></pre>' +
     '<p class="help">Library files are kept in Drive under <b>Recipe Book Data / library</b>. Covers are stored there and are only fetched when you click a thumbnail.</p></div>';
@@ -340,5 +444,5 @@ const Library = (function () {
     };
   }
 
-  return { show, renderList, addBooks, importFile, settingsHtml, bindSettings, _t: { sameBook, ratio, norm, dhash, ham, extractJson, cleanRecord, checkPhoto, LB, decode, drawTo, sha256, identify } };
+  return { show, renderList, addBooks, importFile, settingsHtml, bindSettings, openFinder, _t: { keywordFind, tidyPicks, libBlock, FD, sameBook, ratio, norm, dhash, ham, extractJson, cleanRecord, checkPhoto, LB, decode, drawTo, sha256, identify } };
 })();
