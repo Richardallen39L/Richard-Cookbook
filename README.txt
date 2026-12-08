@@ -1,9 +1,13 @@
-Richard Cookbook 5.15.4  (shell and UI kit)
+Richard Cookbook 5.16.0  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.16.0: shopping list and post-dinner review on each dinner party (js/shop.js): ingredients scaled and combined by section,
+  what each is for and when to buy it, store-cupboard items to check, tick-off, print, and ✦ Where to buy the uncommon items
+  (from your shops in Settings > Kitchen). After the dinner: how it went, each dish, what to change, leftovers; can update
+  the recipes (a dated note, total time, servings).
   5.15.4: a recipe with unchecked AI data shows a yellow bar listing what (with Accept all) and a ✦ in the list on the left.
   5.15.3: AI fill-in failures: clickable in the end box, and listed under More > AI fill-in failed until a later run works.
   5.15.2: tidy-up: Tools has one ✦ Fill in missing AI data for all recipes (party data, Making ahead fields, origin and

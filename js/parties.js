@@ -132,7 +132,8 @@ const Parties = (function () {
     h += '<div class="card"><h2>Guests</h2>' + (e.guests.length ? '<table class="edit"><thead><tr><th>Name</th><th>Note</th><th></th></tr></thead><tbody>' + e.guests.map((g, j) => '<tr><td><input data-gn="' + j + '" value="' + esc(g.name) + '"></td><td><input data-gt="' + j + '" value="' + esc(g.note) + '" style="min-width:240px"></td><td><button class="mvb" data-gdel="' + j + '">✕</button></td></tr>').join('') + '</tbody></table>' : '<p class="muted">No names yet (optional).</p>') +
       '<p><button class="btn small" id="pt-gadd">＋ Add a guest</button></p></div>';
     /* checks */
-    h += e.courses.some(c => c.items.some(it => it.kind === 'recipe')) ? Plan.html(e) : '<div class="card"><h2>Cooking plan</h2><p class="muted">Add some recipes to the menu and the plan appears here.</p></div>';
+    h += e.courses.some(c => c.items.some(it => it.kind === 'recipe')) ? Plan.html(e) + Shop.html(e) : '<div class="card"><h2>Cooking plan</h2><p class="muted">Add some recipes to the menu and the plan and shopping list appear here.</p></div>';
+    h += Shop.reviewHtml(e);
     m.innerHTML = h; bind(e);
   }
 
@@ -147,7 +148,7 @@ const Parties = (function () {
     g('pt-addc').onclick = () => { const t = g('pt-addtype').value; e.courses.push({ id: uid(), type: t, label: tname(t), country: '', service: '', items: [], drink: null }); redraw(); };
     g('pt-gadd').onclick = () => { e.guests.push({ name: '', note: '' }); redraw(); };
     if (g('pt-drinks')) g('pt-drinks').onclick = () => drinks(e);
-    Plan.bind(e, redraw);
+    Plan.bind(e, redraw); Shop.bind(e, redraw); Shop.bindReview(e);
     document.querySelectorAll('[data-gn],[data-gt]').forEach(i => i.oninput = () => { const j = +(i.dataset.gn || i.dataset.gt); e.guests[j][i.dataset.gn != null ? 'name' : 'note'] = i.value; save(e); });
     document.querySelectorAll('[data-gdel]').forEach(b => b.onclick = () => { e.guests.splice(+b.dataset.gdel, 1); redraw(); });
     document.querySelectorAll('[data-flip]').forEach(b => b.onclick = () => { const k = +b.dataset.flip; [e.courses[k], e.courses[k + 1]] = [e.courses[k + 1], e.courses[k]]; redraw(); });

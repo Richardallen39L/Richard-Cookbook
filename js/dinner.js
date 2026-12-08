@@ -19,7 +19,8 @@ const DP = (function () {
     ovens: 'Electric fan oven, standard size (fan, conventional, top heat, bottom heat, grill)\nCombi microwave: oven or grill; warms 12 dinner plates or 3 serving dishes',
     gas_rings: 4, ind_rings: 2, ind_last: true,
     other: 'Outdoor hot smoker (2 chickens or a brisket for 8)\nCold smoker\nFirepit with tripod\nThermometers: hand probe, pot clip, oven roasting probe',
-    fridge: '', pots: '', crockery: '', cutlery: 12
+    fridge: '', pots: '', crockery: '', cutlery: 12,
+    shops: 'Waitrose; Tesco; Sainsbury\'s; Lidl; Aldi; Morrisons; Biedronka (Polish); an Indian spice specialist; Portway (butcher); Williams Kitchen (fishmonger); Artisan Bread (baker)'
   };
   const kitchen = () => Object.assign({}, KDEF, (S && S.settings && S.settings.kitchen) || {});
   const kitchenText = () => { const k = kitchen(); return ['Ovens: ' + k.ovens.replace(/\n/g, '; '), 'Hob: ' + k.gas_rings + ' gas rings' + (k.ind_rings ? ' + ' + k.ind_rings + ' induction rings' + (k.ind_last ? ' (only when necessary)' : '') : ''),
@@ -212,6 +213,7 @@ const DP = (function () {
       '<label class="f" style="margin-top:8px">Other equipment' + ta('k-other', k.other, 4, 'smokers, mixers, processors, thermometers…') + '</label>' +
       '<label class="f" style="margin-top:8px">Significant pots and pans' + ta('k-pots', k.pots, 4, 'e.g. 2 × large casserole (6 L); stock pot 12 L; roasting tin for a 6 kg turkey') + '</label>' +
       '<label class="f" style="margin-top:8px">Serving dishes and crockery' + ta('k-crock', k.crockery, 4, 'e.g. 12 dinner plates; 12 soup bowls; 2 oval platters; 1 large tureen') + '</label>' +
+      '<label class="f" style="margin-top:8px">Shops you use (for the shopping list)' + ta('k-shops', k.shops, 3, 'e.g. Waitrose; Portway (butcher); Biedronka (Polish)') + '</label>' +
       '<p><button class="btn primary" id="k-save">Save kitchen</button></p></div>';
   }
   function bindSettings() {
@@ -219,7 +221,7 @@ const DP = (function () {
     g('k-save').onclick = async () => {
       const n = (v, d) => { const x = parseInt(v, 10); return isFinite(x) && x >= 0 ? x : d; };
       const k = { ovens: g('k-ovens').value.trim(), gas_rings: n(g('k-gas').value, 4), ind_rings: n(g('k-ind').value, 0), ind_last: g('k-indlast').checked, fridge: g('k-fridge').value.trim(),
-        other: g('k-other').value.trim(), pots: g('k-pots').value.trim(), crockery: g('k-crock').value.trim(), cutlery: n(g('k-cut').value, 12) };
+        other: g('k-other').value.trim(), pots: g('k-pots').value.trim(), crockery: g('k-crock').value.trim(), cutlery: n(g('k-cut').value, 12), shops: g('k-shops').value.trim() };
       try { await api('PUT', '/api/settings', { kitchen: k }); await load(); toast('Kitchen saved'); } catch (e) { toast(e.message, true); }
     };
   }
