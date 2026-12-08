@@ -546,7 +546,7 @@ function impCardHTML() {
       <input type="file" id="imp-file" accept=".pdf,.docx,.txt,.text,.md,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.heif,image/*" hidden>
       <input type="file" id="imp-photo-file" accept="image/*" capture="environment" hidden></div>
     ${smartOK() ? `<p class="row-inline" style="margin:10px 0 0"><label><input type="radio" name="imp-mode" value="rules" ${smartOn() ? '' : 'checked'} style="width:auto"> This device only (free)</label>
-      <label><input type="radio" name="imp-mode" value="smart" ${smartOn() ? 'checked' : ''} style="width:auto"> This device and the AI, cross-checked (the file is sent to Anthropic)</label></p>` : '<p class="help">With an API key (Settings, AI and Library) the AI reads the recipe too, and the two readings are cross-checked.</p>'}
+      <label><input type="radio" name="imp-mode" value="smart" ${smartOn() ? 'checked' : ''} style="width:auto"> ✦ This device and the AI, cross-checked (the file is sent to Anthropic)</label></p>` : '<p class="help">With an API key (Settings, AI and Library) the AI reads the recipe too, and the two readings are cross-checked.</p>'}
     <p class="help">Recipe Book turns the file into a draft below. You check it, change anything you like, then Save.</p></div>`;
   return `<div class="card" id="imp-card"><h2>📄 ${im.q ? 'Recipe ' + im.q.i + ' of ' + im.q.n + ' from ' : 'Draft made from '}${esc(im.name)}</h2>
     ${im.q ? `<p class="row-inline"><span class="help">Save this one to open the next. Cancel stops importing the rest.</span><button class="btn small" id="imp-skip">Skip this recipe</button></p>` : ''}

@@ -389,7 +389,7 @@ const Library = (function () {
     FD.busy = false; show(true);
   }
   function finderHtml() {
-    let h = '<div class="card" id="lb-find"><h2>Where do I look?</h2><div class="row-inline"><input id="lb-fq" style="flex:1;min-width:220px" value="' + esc(FD.q) + '" placeholder="A dish, ingredient, course or theme, e.g. cold duck starter, Estonian rye bread" autocomplete="off">' +
+    let h = '<div class="card" id="lb-find"><h2>✦ Where do I look?</h2><div class="row-inline"><input id="lb-fq" style="flex:1;min-width:220px" value="' + esc(FD.q) + '" placeholder="A dish, ingredient, course or theme, e.g. cold duck starter, Estonian rye bread" autocomplete="off">' +
       '<button class="btn primary" id="lb-fgo"' + (FD.busy ? ' disabled' : '') + '>' + (FD.busy ? 'Looking…' : 'Find books') + '</button>' + (FD.res || FD.err ? '<button class="btn" id="lb-fclr">Clear</button>' : '') + '</div>' +
       '<label class="chk" style="display:inline-flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="lb-fnoai" style="width:auto"' + (FD.noAi || !cfg().key ? ' checked' : '') + (cfg().key ? '' : ' disabled') + '> Keyword match only (free, no AI)' + (cfg().key ? '' : ': no API key on this device') + '</label>';
     if (FD.busy) h += '<p class="muted">Ranking ' + LB.books.length + ' books…</p>';
@@ -462,7 +462,7 @@ const Library = (function () {
   const settingsHtml = () => '<div class="card"><h2>AI (Claude API) and Library</h2><p class="help">Used to read recipes you import (cross-checked against this device), to read book covers, and for Where do I look? The key is kept in this browser on this device (not in Drive) and is sent only to Anthropic. Set a spend limit for the key in the Claude Console.</p>' +
     '<div class="form-grid"><label class="f">API key<input type="password" id="ai-key" autocomplete="off" placeholder="sk-ant-…"></label><label class="f">Model<input id="ai-model"></label><label class="f">Web searches per book (0–5)<input type="number" id="ai-srch" min="0" max="5"></label></div>' +
     '<div class="row-inline"><button class="btn primary" id="ai-save">Save</button><button class="btn" id="ai-test">Test API and web search</button></div><pre id="ai-out" class="rich" style="white-space:pre-wrap"></pre>' +
-    '<label class="chk" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ai-imp" style="width:auto"> Read imported recipes with the AI as well as this device (cross-checked)</label>' +
+    '<label class="chk" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ai-imp" style="width:auto"> ✦ Read imported recipes with the AI as well as this device (cross-checked)</label>' +
     '<p class="help">Library files are kept in Drive under <b>Recipe Book Data / library</b>. Covers are stored there and are only fetched when you click a thumbnail.</p></div>';
   function bindSettings() {
     const q = id => document.getElementById(id); if (!q('ai-key')) return; const c = cfg();

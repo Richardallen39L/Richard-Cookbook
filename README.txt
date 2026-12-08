@@ -1,9 +1,20 @@
-Richard Cookbook 5.11.0  (shell and UI kit)
+Richard Cookbook 5.14.0  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.14.0: Making ahead fields in a recipe's Dinner party data (can be stopped after, hold, finish: oven/hob/grill/combi,
+  °C, minutes) replace the free planning note; the cooking plan books the oven or hob for finishing dishes made ahead.
+  Tools > Dinner-party data for all recipes can add these fields to recipes that already have party data.
+  5.13.0: filter bar on the recipe tabs (js/filters.js): Course, Origin, Main ingredient, Category, More, Sort drop-downs,
+  chips for the filters in force, Clear filters, and All tabs. New recipe fields Origin (a country) and Main ingredient
+  (one group); Tools > Fill in the filters for all recipes has the AI fill in what is missing (marked). Cheese left out.
+  5.12.1: ✦ (AI) shown yellow and ★ (favourites) red everywhere on screen (js/stars.js); every AI action carries ✦.
+  5.12.0: Undo and Redo buttons (js/undo.js) beside Search, also Ctrl+Z / Ctrl+Y outside text boxes: they step back and
+  forward through saved changes (recipes, notes, cheese, makes, dinner parties, settings), up to 50 steps this session.
+  Not the Library or Google Calendar. They wait while an editor has unsaved changes.
+  5.11.1: every recipe page shows the Dinner party card, with Fill in with the AI when there is no data yet.
   5.11.0: the cooking plan (js/plan.js) on each dinner party: make-ahead lists for the days before, and a timed plan for the
   day worked backwards from the serving times, against one cook, your oven (plus the combi) and hob; stops, table setting,
   clearing down and plate warming included. Print it, or send it to the Dinner parties Google Calendar (sending again

@@ -64,7 +64,7 @@ function renderTabs() {
   document.title = 'Richard Cookbook v' + VERSION;
   $('#tabs').innerHTML = COLLS.map(c => '<button class="btn tab ' + (V.coll === c[0] && ['recipe','new','note','plog','cheese','library','parties'].includes(V.page) ? 'on' : '') + '" data-coll="' + c[0] + '">' + c[1] + '</button>').join('');
   $$('#tabs [data-coll]').forEach(b => b.onclick = () => setColl(b.dataset.coll));
-  $('#b-new').textContent = V.coll === 'notes' ? '＋ New note' : V.coll === 'cheese' ? '＋ New cheese' : V.coll === 'library' ? '＋ Add books' : V.coll === 'parties' ? '＋ New dinner party' : '＋ New recipe';
+  $('#b-new').textContent = V.coll === 'notes' ? '＋ New note' : V.coll === 'cheese' ? '＋ New cheese' : V.coll === 'library' ? '＋ ✦ Add books' : V.coll === 'parties' ? '＋ New dinner party' : '＋ New recipe';
   $('#b-search').style.fontWeight = V.page === 'search' ? '800' : '';
   $('#b-ranges').hidden = V.coll !== 'sausage';
   $('#b-salt').style.fontWeight = V.page === 'salt' ? '800' : ''; $('#b-fat').style.fontWeight = V.page === 'fat' ? '800' : '';
@@ -102,6 +102,7 @@ function buildFilter(notes) {
   return sel.value;
 }
 function renderList() {
+  if (FB.render()) return;   // 5.13.0: the recipe tabs use the filter bar
   if (V.coll === 'cheese') { $('#list').innerHTML = ''; $('#count').textContent = ''; return; }
   if (V.coll === 'library') return Library.renderList();
   if (V.coll === 'parties') return Parties.renderList();

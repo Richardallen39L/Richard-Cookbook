@@ -143,7 +143,7 @@ const AIF = (function () {
     if (res.rejected.length) await modal('<h3>AI fill-in</h3><p>' + esc(msg) + '</p><p class="help">Tokens in/out: ' + res.usage.in + ' / ' + res.usage.out + '.</p>', [{ label: 'OK', cls: 'primary', value: true }]);
     else toast(msg);
   }
-  const hasAi = r => !!((r.ingredients || []).some(i => i.ai) || (r.ai_fill && (r.ai_fill.method || r.ai_fill.category)) || (r.cheese && ((r.cheese.steps || []).some(x => x.ai) || (r.cheese.age || []).some(a => a.ai))));
+  const hasAi = r => !!((r.ingredients || []).some(i => i.ai) || (r.ai_fill && (r.ai_fill.method || r.ai_fill.category || r.ai_fill.origin || r.ai_fill.main)) || (r.cheese && ((r.cheese.steps || []).some(x => x.ai) || (r.cheese.age || []).some(a => a.ai))));
   const mark = (ai, extra) => ai ? '<span class="aimk" title="' + esc('Filled in by the AI on ' + ai.at + (ai.why ? ': ' + ai.why : '') + '. Not yet checked by you.' + (extra || '')) + '">✦</span>' : '';
   return { METHODS, cureCheck, gapsRecipe, gapsCheese, fillRecipe, fillCheese, offer, go, hasAi, mark };
 })();

@@ -39,7 +39,7 @@ function renderRecipe() {
   m.innerHTML = `
   ${V.returnParty ? '<p class="noprint"><button class="btn small" id="back-party">← Back to the dinner party</button> <span class="help">Scaled for the table.</span></p>' : ''}
   <div class="rhead">
-    <h1>${esc(r.name)}</h1>${Library.bookLine(r0)}
+    <h1>${esc(r.name)}</h1>${r0.origin || r0.main ? '<div class="bookline">' + [r0.origin ? esc(r0.origin) + (r0.ai_fill && r0.ai_fill.origin ? ' ' + AIF.mark(r0.ai_fill.origin) : '') : '', r0.main ? esc(FB.mainName(r0.main)) + (r0.ai_fill && r0.ai_fill.main ? ' ' + AIF.mark(r0.ai_fill.main) : '') : ''].filter(Boolean).join(' · ') + '</div>' : ''}${Library.bookLine(r0)}
     <div class="rtop">
       <div class="actions noprint">
         <button class="btn small ${r.favorite ? 'on' : ''}" id="a-fav">${r.favorite ? '★ Favourite' : '☆ Favourite'}</button>
@@ -92,6 +92,7 @@ function renderRecipe() {
   $('#a-fav').onclick = async () => { const d = clone(r0); d.favorite = !d.favorite; await saveRecipe(r.id, d); };
   $('#a-edit').onclick = () => { V.edit = true; V.draft = clone(r0); dirty = false; renderRecipe(); };
   if ($('#back-party')) $('#back-party').onclick = () => setColl('parties');
+  DP.bindView(r0);
   $('#a-dup').onclick = () => { const d = clone(r0); const taken = new Set(allRecipes().map(x => String(x.name).toLowerCase())); let nn = r.name + ' (copy)', k = 2; while (taken.has(nn.toLowerCase())) nn = r.name + ' (copy ' + (k++) + ')'; d.name = nn; d.id = 0; d.favorite = false; delete d.versions; V.page = 'new'; V.draft = d; dirty = true; render(); };
   addBackBar();
   $('#a-print').onclick = () => window.print();
@@ -322,6 +323,7 @@ function renderEditor() {
   <div class="card"><div class="form-grid">
     <label class="f">Name<input id="e-name" value="${esc(d.name)}" placeholder="e.g. Cumberland"></label>
     <label class="f">Category<select id="e-cat">${catOpts}</select><input id="e-cat-new" placeholder="New category name" hidden style="margin-top:6px"></label>
+    ${FB.editorHtml(d)}
     <label class="f">Tab<select id="e-coll">${COLLS.filter(c => c[0] !== 'notes' && c[0] !== 'cheese' && c[0] !== 'library' && c[0] !== 'parties').map(c => `<option value="${c[0]}" ${(d.collection || 'sausage') === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></label>
     <label class="f">Source file (attach one, or type a file name; Open file finds it in your Drive)<input id="e-src" value="${esc(d.source || '')}" placeholder="none yet"></label>
     <div class="row-inline" style="margin:-4px 0 8px"><button class="btn small" id="e-srcpick" type="button">Attach file…</button><button class="btn small" id="e-srcclr" type="button">Clear</button><input type="file" id="e-srcfile" hidden></div>
@@ -379,7 +381,7 @@ function renderEditor() {
   $('#e-method').oninput = e => { d.method = e.target.value; mark(); if (d.ai_fill && d.ai_fill.method) { delete d.ai_fill.method; $('#e-method-ai').innerHTML = ''; } paintGaps(); };
   $('#e-method-ai').onclick = () => { if (d.ai_fill) delete d.ai_fill.method; $('#e-method-ai').innerHTML = ''; mark(); };
   if ($('#e-curem')) $('#e-curem').onchange = e => { d.cure_method = e.target.value; mark(); paintGaps(); };
-  paintGaps(); DP.bindEditor(d, mark);
+  paintGaps(); DP.bindEditor(d, mark); FB.bindEditor(d, mark);
   $('#e-notes').oninput = e => { d.notes = e.target.value; mark(); };
   $('#e-cured').onchange = e => { d.cured = e.target.checked; $('#e-plan-w').hidden = !d.cured; mark(); };
   [['weigh', '#e-pl-weigh'], ['ready', '#e-pl-ready']].forEach(([k, sel]) => { $(sel).oninput = e => { d.cure_plan = d.cure_plan || {}; d.cure_plan[k] = e.target.value; mark(); }; });
@@ -501,7 +503,7 @@ function paintGaps() {
   if (cc.problems.length) h += cc.problems.map(p => '<p class="sigwarn"><b>⚠ ' + esc(p) + '</b></p>').join('');
   else if (cc.limits) h += '<p class="help">Cure limits: Cure #1/#2 up to ' + fmtNum(cc.limits.cure, 2) + ' g, saltpetre up to ' + fmtNum(cc.limits.kno3, 2) + ' g (for ' + fmtNum(cc.limits.base) + ' g ' + (cc.limits.per.includes('meat') ? 'meat' : 'water') + '). Now: ' + fmtNum(cc.limits.cureNow, 2) + ' g and ' + fmtNum(cc.limits.kno3Now, 2) + ' g.</p>';
   const nai = d.ingredients.filter(i => i.ai).length;
-  if (nai) h += '<p class="row-inline"><span>✦ ' + plural(nai, 'ingredient amount') + ' filled in by the AI and not yet checked.</span><button class="btn small" id="ai-accept" type="button">✓ Accept all AI amounts</button></p>';
+  if (nai) h += '<p class="row-inline"><span>✦ ' + plural(nai, 'ingredient amount') + ' filled in by the AI and not yet checked.</span><button class="btn small" id="ai-accept" type="button">✦ Accept all AI amounts</button></p>';
   if (gaps.length) h += '<p class="row-inline"><span><b>Gaps:</b> ' + esc(gaps.map(g => g.t).join(', ')) + '.</span>' + (key ? '<button class="btn small" id="ai-fill" type="button">✦ AI fill in…</button>' : '<span class="help">(an API key in Settings lets the AI fill these in)</span>') + '</p>';
   box.innerHTML = h; box.hidden = !h;
   const b = $('#ai-fill'); if (b) b.onclick = () => AIF.go(() => AIF.fillRecipe(d), () => { renderEditor(); });

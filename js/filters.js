@@ -1,0 +1,178 @@
+'use strict';
+/* ====================== Filter bar for the recipe tabs (5.13.0) ======================
+   Like a shop catalogue: one box to type in, a row of drop-down buttons (Course, Origin, Main ingredient, Category,
+   More, Sort), and the filters in force as chips you can ✕ off, with Clear filters. Ticks in one drop-down mean
+   "any of these"; different drop-downs all have to match. "All tabs" widens the list to every recipe tab.
+   Course comes from a recipe's dinner-party data; Origin (a country) and Main ingredient (one group, the principal
+   ingredient) are recipe fields, set in the editor or filled in by the AI for all recipes from Tools (marked ✦).
+   Cheese recipes are left out for now. The Search page is unchanged. */
+const FB = (function () {
+  const MAIN = [['meat', 'Meat'], ['poultry', 'Poultry and game'], ['fish', 'Fish and seafood'], ['veg', 'Vegetables, pulses and grains'], ['dairy', 'Cheese, eggs and dairy'], ['sweet', 'Sweet things and baking']];
+  const REGIONS = [['British Isles', ['British', 'English', 'Scottish', 'Welsh', 'Irish', 'Cornish']], ['France', ['French', 'Breton', 'Alsatian', 'Provençal']], ['Italy', ['Italian', 'Sicilian']], ['Iberia', ['Spanish', 'Portuguese', 'Catalan', 'Basque']],
+    ['Low Countries', ['Dutch', 'Belgian']], ['Central Europe', ['German', 'Austrian', 'Swiss', 'Polish', 'Czech', 'Slovak', 'Hungarian']], ['Nordic and Baltic', ['Swedish', 'Danish', 'Norwegian', 'Finnish', 'Icelandic', 'Estonian', 'Latvian', 'Lithuanian', 'Nordic']],
+    ['Eastern Europe', ['Russian', 'Ukrainian', 'Belarusian', 'Romanian', 'Moldovan']], ['Balkans and Greece', ['Greek', 'Bulgarian', 'Serbian', 'Croatian', 'Slovenian', 'Bosnian', 'Albanian', 'Macedonian']],
+    ['Middle East and Caucasus', ['Turkish', 'Armenian', 'Georgian', 'Azerbaijani', 'Lebanese', 'Syrian', 'Iranian', 'Persian', 'Israeli', 'Jewish', 'Iraqi']], ['Africa', ['Moroccan', 'Tunisian', 'Algerian', 'Egyptian', 'Ethiopian', 'South African', 'West African']],
+    ['South Asia', ['Indian', 'Pakistani', 'Bangladeshi', 'Sri Lankan', 'Nepalese', 'Anglo-Indian']], ['East and South-East Asia', ['Chinese', 'Japanese', 'Korean', 'Thai', 'Vietnamese', 'Malaysian', 'Indonesian', 'Filipino']], ['Americas', ['American', 'Mexican', 'Canadian', 'Caribbean', 'Brazilian', 'Argentinian', 'Peruvian']]];
+  const regionOf = c => { const x = REGIONS.find(r => r[1].some(n => n.toLowerCase() === String(c).toLowerCase())); return x ? x[0] : 'Elsewhere'; };
+  const COUNTRIES = REGIONS.flatMap(r => r[1]);
+  const st = { course: new Set(), origin: new Set(), main: new Set(), cat: new Set(), more: new Set(), sort: 'az', all: false, open: '' };
+  const MORE = () => [['fav', '★ Favourites'], ['bad', V.coll === 'sausage' ? 'Salt out of range' : 'High salt'], ['ai', '✦ AI not yet checked'], ['dpm', 'Party data missing'], ['dpc', 'Party data not checked'], ['made', 'Has makes'], ['book', 'From a book in the Library'], ['nofb', 'Origin or main ingredient missing']];
+  const SORTS = [['az', 'A–Z by category'], ['name', 'A–Z'], ['changed', 'Recently changed'], ['made', 'Recently made']];
+  const mainName = k => (MAIN.find(m => m[0] === k) || [k, k])[1];
+  const isRecipeTab = () => TABIDS.has(V.coll) && !['cheese', 'library', 'parties', 'notes'].includes(V.coll);
+  let lastMade = null;
+  const made = () => { if (lastMade) return lastMade; lastMade = {}; Store.keys('makes/').filter(isMakePath).forEach(p => { const h = Store.get(p); if (h && h.rid && (!lastMade[h.rid] || h.start > lastMade[h.rid])) lastMade[h.rid] = h.start; }); setTimeout(() => { lastMade = null; }, 2000); return lastMade; };
+
+  /* does r pass every group except `skip` (used for the counts in each drop-down) */
+  function pass(r, skip) {
+    const p = r.dp || {};
+    if (skip !== 'course' && st.course.size && !(p.courses || []).some(c => st.course.has(c))) return false;
+    if (skip !== 'origin' && st.origin.size && !st.origin.has(r.origin || '')) return false;
+    if (skip !== 'main' && st.main.size && !st.main.has(r.main || '')) return false;
+    if (skip !== 'cat' && st.cat.size && !st.cat.has(r.category || '')) return false;
+    if (skip !== 'more') for (const m of st.more) {
+      if (m === 'fav' && !r.favorite) return false;
+      if (m === 'ai' && !AIF.hasAi(r)) return false;
+      if (m === 'dpm' && DP.has(r)) return false;
+      if (m === 'dpc' && !(DP.has(r) && r.dp.ai && !r.dp.na)) return false;
+      if (m === 'made' && !made()[r.id]) return false;
+      if (m === 'book' && !r.book) return false;
+      if (m === 'nofb' && r.origin && r.main) return false;
+      if (m === 'bad') { if (collOf(r) === 'sausage') { const s = calc(r, 1).status; if (s !== 'low' && s !== 'high') return false; } else if (saltStatusOther(saltAnalysis(r, 1), collOf(r)) !== 'high') return false; }
+    }
+    return true;
+  }
+  const scope = () => S.recipes.filter(r => r.collection !== 'cheese' && (st.all ? true : collOf(r) === V.coll));
+  function list(q) {
+    const rs = scope().filter(r => pass(r) && (!q || r.name.toLowerCase().includes(q) || (r.category || '').toLowerCase().includes(q) || (r.origin || '').toLowerCase().includes(q) || r.ingredients.some(i => i.name.toLowerCase().includes(q))));
+    if (st.sort === 'changed') rs.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+    else if (st.sort === 'made') { const m = made(); rs.sort((a, b) => (m[b.id] || 0) - (m[a.id] || 0) || a.name.localeCompare(b.name)); }
+    else rs.sort((a, b) => a.name.localeCompare(b.name));
+    return rs;
+  }
+  const active = () => st.course.size + st.origin.size + st.main.size + st.cat.size + st.more.size;
+
+  /* ---------- the bar ---------- */
+  function options(g) {
+    const base = scope().filter(r => pass(r, g)), cnt = {};
+    const add = k => { cnt[k] = (cnt[k] || 0) + 1; };
+    if (g === 'course') { base.forEach(r => ((r.dp && r.dp.courses) || []).forEach(add)); return DP.COURSES.map(c => [c[0], c[1], cnt[c[0]] || 0]); }
+    if (g === 'main') { base.forEach(r => add(r.main || '')); return MAIN.map(m => [m[0], m[1], cnt[m[0]] || 0]).concat(cnt[''] ? [['', 'Not set', cnt['']]] : []); }
+    if (g === 'origin') { base.forEach(r => add(r.origin || '')); return Object.keys(cnt).sort((a, b) => (a === '') - (b === '') || regionOf(a).localeCompare(regionOf(b)) || a.localeCompare(b)).map(k => [k, k || 'Not set', cnt[k], k ? regionOf(k) : 'Not set']); }
+    if (g === 'cat') { base.forEach(r => add(r.category || '')); return Object.keys(cnt).sort((a, b) => (a === '') - (b === '') || a.localeCompare(b)).map(k => [k, k || 'Uncategorised', cnt[k]]); }
+    if (g === 'more') { const all = scope().filter(r => pass(r, 'more')); return MORE().map(m => { const save = new Set(st.more); st.more = new Set([m[0]]); const n = all.filter(r => pass(r)).length; st.more = save; return [m[0], m[1], n]; }); }
+    return [];
+  }
+  const LABEL = { course: 'Course', origin: 'Origin', main: 'Main ingredient', cat: 'Category', more: 'More' };
+  function bar() {
+    let el = document.getElementById('fbar');
+    if (!el) { el = document.createElement('div'); el.id = 'fbar'; document.querySelector('aside .tools').after(el); }
+    const btn = g => { const n = st[g].size; return '<button class="fbtn' + (n ? ' on' : '') + (st.open === g ? ' open' : '') + '" data-fg="' + g + '">' + LABEL[g] + (n ? ' (' + n + ')' : '') + ' ▾</button>'; };
+    let h = '<div class="frow">' + ['course', 'origin', 'main', 'cat', 'more'].map(btn).join('') +
+      '<button class="fbtn' + (st.open === 'sort' ? ' open' : '') + '" data-fg="sort">Sort ▾</button>' +
+      '<label class="fall"><input type="checkbox" id="fb-all"' + (st.all ? ' checked' : '') + '> All tabs</label></div>';
+    let pop = '';
+    if (st.open) {
+      let h = '<div class="fpop">';
+      if (st.open === 'sort') h += SORTS.map(s => '<label><input type="radio" name="fb-sort" value="' + s[0] + '"' + (st.sort === s[0] ? ' checked' : '') + '> ' + s[1] + '</label>').join('');
+      else { let reg = null; options(st.open).forEach(o => { if (o[3] && o[3] !== reg) { reg = o[3]; h += '<div class="freg">' + esc(reg) + '</div>'; } h += '<label' + (o[2] ? '' : ' class="f0"') + '><input type="checkbox" data-fv="' + esc(o[0]) + '"' + (st[st.open].has(o[0]) ? ' checked' : '') + '> ' + esc(o[1]) + ' <span class="fn">' + o[2] + '</span></label>'; }); }
+      h += '<div class="fpopx"><button class="btn small" id="fb-done">Done</button></div></div>'; pop = h;
+    }
+    const chips = [];
+    ['course', 'origin', 'main', 'cat', 'more'].forEach(g => st[g].forEach(v => {
+      const t = g === 'course' ? (v === 'main' ? 'Main course' : (DP.COURSES.find(c => c[0] === v) || [v, v])[1]) : g === 'main' ? (v ? mainName(v) : 'Main ingredient not set') : g === 'more' ? (MORE().find(m => m[0] === v) || [v, v])[1] : g === 'cat' ? (v || 'Uncategorised') : (v || 'Origin not set');
+      chips.push('<span class="fchip" data-cg="' + g + '" data-cv="' + esc(v) + '">' + esc(t) + ' ✕</span>');
+    }));
+    if (st.sort !== 'az') chips.push('<span class="fchip fsort" data-cg="sort">' + esc((SORTS.find(s => s[0] === st.sort) || ['', ''])[1]) + ' ✕</span>');
+    if (chips.length) h += '<div class="fchips">' + chips.join('') + '<a id="fb-clear">Clear filters</a></div>';
+    el.innerHTML = h + pop;   // the drop-down opens below the chips, so they stay clickable
+  }
+  document.addEventListener('click', e => {
+    const el = document.getElementById('fbar'); if (!el || el.hidden) return;
+    const b = e.target.closest('[data-fg]'); if (b && el.contains(b)) { st.open = st.open === b.dataset.fg ? '' : b.dataset.fg; renderList(); return; }
+    const c = e.target.closest('.fchip'); if (c && el.contains(c)) { if (c.dataset.cg === 'sort') st.sort = 'az'; else st[c.dataset.cg].delete(c.dataset.cv); renderList(); return; }
+    if (e.target.id === 'fb-clear') { ['course', 'origin', 'main', 'cat', 'more'].forEach(g => st[g].clear()); st.sort = 'az'; st.open = ''; renderList(); return; }
+    if (e.target.id === 'fb-done') { st.open = ''; renderList(); return; }
+    if (st.open && !el.contains(e.target)) { st.open = ''; renderList(); }
+  });
+  document.addEventListener('change', e => {
+    const el = document.getElementById('fbar'); if (!el || !el.contains(e.target)) return;
+    if (e.target.id === 'fb-all') st.all = e.target.checked;
+    else if (e.target.name === 'fb-sort') st.sort = e.target.value;
+    else if (e.target.dataset.fv != null) { const S2 = st[st.open]; e.target.checked ? S2.add(e.target.dataset.fv) : S2.delete(e.target.dataset.fv); }
+    renderList();
+  });
+
+  /* ---------- the list ---------- */
+  function render() {
+    const el = document.getElementById('fbar'), sel = document.getElementById('filter');
+    if (!isRecipeTab()) { if (el) el.hidden = true; sel.hidden = false; return false; }
+    sel.hidden = true; bar(); document.getElementById('fbar').hidden = false;
+    const q = $('#q').value.trim().toLowerCase(), rs = list(q), total = scope().length;
+    $('#count').textContent = rs.length + ' of ' + total + ' recipes' + (st.all ? ' in all tabs' : '');
+    const item = (r, g) => '<a style="--cat:' + catColour(g || r.category || 'x') + '" data-id="' + r.id + '" class="' + (V.page === 'recipe' && V.id === r.id ? 'sel' : '') + '">' + dotFor(r) + '<span class="nm">' + esc(r.name) + '</span>' +
+      (collOf(r) !== V.coll ? '<span class="pill coll">' + esc(COLL_NAME[collOf(r)] || '') + '</span>' : '') + (r.favorite ? '<span class="fav">★</span>' : '') + '</a>';
+    let h = '';
+    if (st.sort === 'az') {
+      const groups = {}; rs.forEach(r => { const g = r.category || 'Uncategorised'; (groups[g] = groups[g] || []).push(r); });
+      Object.keys(groups).sort((a, b) => a.localeCompare(b)).forEach(g => { h += '<h3 style="--cat:' + catColour(g) + '">' + esc(g) + '</h3>' + groups[g].map(r => item(r, g)).join(''); });
+    } else h = rs.map(r => item(r)).join('');
+    $('#list').innerHTML = h || '<div class="empty">No recipes match.' + (active() ? ' <a id="fb-clear2" style="cursor:pointer;text-decoration:underline">Clear filters</a>' : '') + '</div>';
+    const c2 = document.getElementById('fb-clear2'); if (c2) c2.onclick = () => document.getElementById('fb-clear') && document.getElementById('fb-clear').click();
+    return true;
+  }
+
+  /* ---------- editor fields ---------- */
+  function editorHtml(d) {
+    const a = d.ai_fill || {}, mk = k => a[k] ? AIF.mark(a[k], ' Change it, or click to confirm.') : '';
+    return '<label class="f">Origin ' + '<span data-aio="origin">' + mk('origin') + '</span><input id="e-origin" list="e-origins" value="' + esc(d.origin || '') + '" placeholder="e.g. Polish"></label>' +
+      '<datalist id="e-origins">' + COUNTRIES.map(c => '<option value="' + c + '">').join('') + '</datalist>' +
+      '<label class="f">Main ingredient <span data-aio="main">' + mk('main') + '</span><select id="e-main"><option value="">(not set)</option>' + MAIN.map(m => '<option value="' + m[0] + '"' + (d.main === m[0] ? ' selected' : '') + '>' + m[1] + '</option>').join('') + '</select></label>';
+  }
+  function bindEditor(d, markDirty) {
+    const o = document.getElementById('e-origin'), m = document.getElementById('e-main'); if (!o) return;
+    const clear = k => { if (d.ai_fill) delete d.ai_fill[k]; const s = document.querySelector('[data-aio="' + k + '"]'); if (s) s.innerHTML = ''; };
+    o.oninput = () => { d.origin = o.value.trim(); clear('origin'); markDirty(); };
+    m.onchange = () => { d.main = m.value; clear('main'); markDirty(); };
+    document.querySelectorAll('[data-aio]').forEach(s => s.onclick = e => { if (e.target.closest('.aimk')) { e.preventDefault(); clear(s.dataset.aio); markDirty(); } });
+  }
+
+  /* ---------- the AI, for all recipes ---------- */
+  async function classify(r) {
+    const res = await Library.ai.call({ model: Library.ai.model(), max_tokens: 200,
+      system: 'You classify recipes for a British home cook. Reply with ONE JSON object only.',
+      messages: [{ role: 'user', content: JSON.stringify({ recipe: r.name, category: r.category || '', notes: (r.notes || '').slice(0, 400), ingredients: r.ingredients.slice(0, 30).map(i => [i.amount, i.unit, i.name].filter(x => x != null && x !== '').join(' ')) }) +
+        '\n\nReply {"origin": string (the country the dish comes from, as an adjective in UK English: "British", "French", "Polish", "Swedish"…; "International" only if it truly has none), "main": one of "meat" (beef, pork, lamb, veal, mixed meats, sausages, charcuterie, offal), "poultry" (poultry, game birds, venison and other game), "fish" (fish and seafood), "veg" (vegetables, pulses, grains, pasta, rice, savoury bread), "dairy" (cheese, eggs, milk), "sweet" (desserts, cakes, sweet baking, preserves) — ONE group, by the principal ingredient}' }] });
+    const t = (res.content || []).filter(b => b.type === 'text').map(b => b.text || '').join(''), s = t.indexOf('{'), e = t.lastIndexOf('}');
+    let j = null; try { j = JSON.parse(t.slice(s, e + 1)); } catch (x) {} if (!j) throw new Error('the AI did not return a usable answer');
+    return { origin: String(j.origin || '').trim(), main: MAIN.some(m => m[0] === j.main) ? j.main : '' };
+  }
+  async function batch() {
+    if (!AIR.hasKey()) { toast('This needs an API key: Settings, AI and Library', true); return; }
+    const todo = S.recipes.filter(r => r.collection !== 'cheese' && (!r.origin || !r.main || !DP.has(r)));
+    if (!todo.length) { toast('Every recipe already has its course, origin and main ingredient'); return; }
+    const nf = todo.filter(r => !r.origin || !r.main).length, nd = todo.filter(r => !DP.has(r)).length;
+    const ok = await modal('<h3>Fill in the filters for all recipes</h3><p><b>' + todo.length + '</b> recipe' + (todo.length === 1 ? '' : 's') + ' need something (cheese-making recipes left out): ' + nf + ' without an origin or main ingredient, ' + nd + ' without dinner-party data (which holds the course).</p>' +
+      '<p>The AI fills in only what is missing, marked ✦ for you to check. Each recipe is saved as it is done (History keeps the earlier version). Expect about a penny a recipe. You can stop at any time.</p>', [{ label: 'Cancel', value: false }, { label: 'Start', cls: 'primary', value: true }]);
+    if (!ok) return;
+    const pr = document.createElement('div'); pr.className = 'overlay'; pr.innerHTML = '<div class="modal"><h3>Filling in the filters</h3><p id="fb-p">Starting…</p><div class="row"><button class="btn" id="fb-stop">Stop</button></div></div>';
+    document.body.appendChild(pr); let stop = false; pr.querySelector('#fb-stop').onclick = () => { stop = true; pr.querySelector('#fb-stop').disabled = true; };
+    let n = 0, bad = 0; const q = todo.slice(), fails = [], at = new Date().toISOString().slice(0, 10);
+    await Promise.all([0, 1, 2].map(async () => {
+      while (q.length && !stop) {
+        const r = q.shift();
+        try {
+          const cur = S.recipes.find(x => x.id === r.id); if (!cur) continue; const body = clone(cur); body.ai_fill = body.ai_fill || {};
+          if (!cur.origin || !cur.main) { const c = await classify(cur); if (!cur.origin && c.origin) { body.origin = c.origin; body.ai_fill.origin = { at }; } if (!cur.main && c.main) { body.main = c.main; body.ai_fill.main = { at }; } }
+          if (!DP.has(cur)) { const x = await DP.ask(cur); body.dp = x.dp; }
+          await api('PUT', '/api/recipes/' + r.id, body); n++;
+        } catch (e) { bad++; fails.push(r.name + ': ' + (e.message || e)); if (/API 40[13]|No API key/.test(e.message || '')) stop = true; }
+        pr.querySelector('#fb-p').textContent = 'Done ' + n + ' of ' + todo.length + (bad ? ', ' + bad + ' failed' : '') + '…';
+      }
+    }));
+    pr.remove(); await load(); render();
+    await modal('<h3>Filters filled in</h3><p>' + n + ' recipe' + (n === 1 ? '' : 's') + ' done' + (q.length ? '; ' + q.length + ' not done (stopped)' : '') + (bad ? '; ' + bad + ' failed' : '') + '.</p>' +
+      (fails.length ? '<details><summary>Failures</summary><ul>' + fails.slice(0, 20).map(f => '<li>' + esc(f) + '</li>').join('') + '</ul></details>' : '') + '<p class="help">More ▾ › ✦ AI not yet checked lists them for checking.</p>', [{ label: 'OK', cls: 'primary', value: true }]);
+  }
+  return { render, editorHtml, bindEditor, batch, MAIN, mainName, regionOf };
+})();

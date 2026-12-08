@@ -52,7 +52,7 @@ const Plan = (function () {
       const hands = Math.max(5, hands0 * (f > 1 ? 1 + 0.5 * (f - 1) : 1)), prep = Math.round(hands * (1 + o.washPct / 100) / 5) * 5;
       const unatt = Math.max(0, total - hands0), hot = p.serve === 'hot' || p.serve === 'warm';
       const aheadOk = p.ahead_days > 0 && (p.fridge_days == null || p.fridge_days >= 1);
-      dishes.push({ r, c, f, prep, unatt, hot, last: p.last_min || 0, oven: p.oven_c || 0, rings: p.hob_rings || 0, aheadMax: aheadOk ? Math.min(p.ahead_days, p.fridge_days != null ? p.fridge_days : p.ahead_days) : 0, serve: ST[c.id] });
+      dishes.push({ r, c, f, prep, unatt, hot, last: p.last_min || 0, oven: p.oven_c || 0, rings: p.hob_rings || 0, finWhere: p.fin_where || '', finC: p.fin_c || 0, finMin: p.fin_min || p.last_min || 0, aheadMax: aheadOk ? Math.min(p.ahead_days, p.fridge_days != null ? p.fridge_days : p.ahead_days) : 0, serve: ST[c.id] });
     }));
 
     /* days before: the day before first, two days before if the day before has more than 4 hours of hands-on work */
@@ -60,13 +60,21 @@ const Plan = (function () {
     dishes.filter(d => d.aheadMax > 0).sort((a, b) => b.prep - a.prep).forEach(d => {
       let k = 1; while (k < Math.min(3, d.aheadMax) && load[k] + d.prep > 240) k++;
       d.day = k; before[k].push(d); load[k] += d.prep;
-      if (d.hot) W.push('“' + d.r.name + '” is made ahead and served hot: the plan gives it ' + (d.last ? d.last + ' minutes of last-minute work' : 'no last-minute time') + ' but does not book the oven or hob to reheat it. Check that against the other dishes.');
+      if (d.hot && !d.finWhere) W.push('“' + d.r.name + '” is made ahead and served hot, but its Making ahead fields do not say how it is finished, so the plan does not book the oven or hob for it.');
     });
 
     /* last-minute work: fixed just before each course (sequential if several share a course) */
     const byServe = {}; dishes.filter(d => d.last > 0).forEach(d => { (byServe[d.serve] = byServe[d.serve] || []).push(d); });
     Object.keys(byServe).forEach(sv => { let en = +sv; byServe[sv].slice().reverse().forEach(d => { const s = en - d.last; takeHands(s, en, 'Last-minute: ' + d.r.name, 'for the ' + d.c.label.toLowerCase() + ' at ' + t2(+sv)); en = s; }); });
 
+    /* 5.13.1: the finish of dishes made ahead (reheat, crisp, grill) is booked first, just before their course */
+    dishes.filter(d => d.day && d.finWhere && d.finMin).forEach(d => {
+      const s = d.serve - d.finMin, en = d.serve, label = d.finWhere === 'hob' ? 'Hob' : d.finWhere === 'grill' ? 'Grill' : d.finWhere === 'combi' ? 'Combi oven' : 'Oven';
+      if (d.finWhere === 'hob') { hob.push({ s, e: en, rings: 1 }); day.push({ s, e: en, t: 'Hob: finish ' + d.r.name, kind: 'cook', note: 'made ahead' }); return; }
+      const t = d.finWhere === 'grill' ? 999 : d.finC || 180, mainOk = d.finWhere !== 'combi' && ovenMain.every(x => en <= x.s || s >= x.e || Math.abs(x.temp - t) <= 10), combiOk = ovenCombi.every(x => en <= x.s || s >= x.e);
+      if (mainOk) ovenMain.push({ s, e: en, temp: t }); else if (combiOk) ovenCombi.push({ s, e: en, temp: t }); else W.push('No oven free to finish “' + d.r.name + '” at ' + t2(s) + '.');
+      day.push({ s, e: en, t: (mainOk ? label : 'Combi oven') + (d.finC && d.finWhere !== 'grill' ? ' ' + d.finC + '°C' : '') + ': finish ' + d.r.name, kind: 'cook', note: 'made ahead' + (!mainOk && combiOk && d.finWhere !== 'combi' ? '; the main oven is busy then' : '') });
+    });
     /* final clear-down, then the dishes made on the day, latest first */
     takeHands(ready - o.clearMin, ready, 'Clear down, wash up, change', 'ready for ' + t2(arrive));
     const fits = (L, s, en, cond) => L.every(x => en <= x.s || s >= x.e || cond(x));
