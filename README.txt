@@ -1,9 +1,11 @@
-Richard Cookbook 5.17.0  (shell and UI kit)
+Richard Cookbook 5.17.1  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.17.1: Serves box in Make this recipe (type the people, every amount scales); Use as the recipe also updates Serves
+          in the Dinner party card and any "Serves N" in the notes.
   5.17.0: recipes as ingredients (js/subrec.js): in the editor, Add a recipe as an ingredient (in batches, scaling with the
   dish, or Follow servings). The recipe page links to it and shows its ingredients on ▸; salt and fat checks, the shopping
   list and the cooking plan (as its own task) include it. A recipe cannot include itself.

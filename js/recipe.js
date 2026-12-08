@@ -36,6 +36,7 @@ function renderRecipe() {
   const sc = getScale(r0); if (sc.sub && !canSub(r0)) sc.sub = false;
   const r = sc.sub ? subRecipe(r0) : r0, names = scalable(r), subP = canSub(r0) ? subParts(r0) : null;
   const ingSel = r.ingredients.find(i => i.name === sc.ing), run = curRun(r0.id), savedView = !!(run && run.finished);
+  const bs = SUB.servesOf(r0);   // 5.17.1: servings as written (Dinner party card, else "Serves N" in the notes)
   m.innerHTML = `
   ${AIF.pending(r0).length ? '<div class="aibar noprint"><span>✦ Filled in by the AI and not yet checked: <b>' + esc(AIF.pending(r0).join(', ')) + '</b>.</span><button class="btn small" id="ai-acc-all">✦ Accept all</button><span class="help">or check them one by one under Edit</span></div>' : ''}
   ${V.returnParty ? '<p class="noprint"><button class="btn small" id="back-party">← Back to the dinner party</button> <span class="help">Scaled for the table.</span></p>' : ''}
@@ -58,6 +59,7 @@ function renderRecipe() {
   <div class="card make noprint" ${savedView ? 'hidden' : ''}><h2>Make this recipe</h2>
     <div class="scale">
       ${subP ? `<label class="subtick" title="No shoulder or belly? Swap those lines for pork loin and back fat"><input type="checkbox" id="sc-sub" style="width:auto" ${sc.sub ? 'checked' : ''}> <b>Pork substitute</b> (loin + back fat)</label>` : ''}
+      ${bs ? `<label class="srv" title="Type the number of people: every amount scales to suit">Serves <input type="number" id="sc-serves" min="1" step="1" style="width:70px" value="${esc(r1(bs * factorOf(r)))}"> <span class="muted">(written for ${esc(bs)})</span></label>` : '<span class="help">Add “Serves” in the Dinner party card to scale by people.</span>'}
       <label><input type="radio" name="smode" value="ing" ${sc.mode === 'ing' ? 'checked' : ''}> By ingredient</label>
       <label><input type="radio" name="smode" value="total" ${sc.mode === 'total' ? 'checked' : ''}> By total weight</label>
       <span id="sc-ing" ${sc.mode === 'ing' ? '' : 'hidden'}>
@@ -117,6 +119,12 @@ function renderRecipe() {
     else { sc.sub = false; const nm = scalable(r0), rn = nm.includes(r0.ref) ? r0.ref : (nm[0] || ''), ing = r0.ingredients.find(i => i.name === rn); sc.mode = 'ing'; sc.ing = rn; sc.target = ing ? r2(ing.amount * f) : null; }
     renderRecipe();
   };
+  const sv = $('#sc-serves'); if (sv) sv.oninput = e => {   // 5.17.1: scale by people
+    const n = parseFloat(e.target.value); if (!(n > 0) || !bs) return; const f = n / bs;
+    if (sc.mode === 'ing') { const i = r.ingredients.find(x => x.name === sc.ing); if (!i || !(i.amount > 0)) return; sc.target = i.amount * f; $('#sc-target').value = round2(sc.target); }
+    else { sc.total = calc(r, 1).total * f; $('#sc-total').value = round2(sc.total); }
+    drawAmounts(r);
+  };
   $('#sc-target').oninput = e => { sc.target = parseFloat(e.target.value); drawAmounts(r); };
   $('#sc-total').oninput = e => { sc.total = parseFloat(e.target.value); drawAmounts(r); };
   $('#sc-name').onchange = e => { sc.ing = e.target.value; const i = r.ingredients.find(x => x.name === sc.ing); sc.target = i ? i.amount : null; renderRecipe(); };
@@ -128,8 +136,10 @@ function renderRecipe() {
   $('#sc-reset').onclick = () => { delete scaleState[r.id]; renderRecipe(); };
   $('#sc-base').onclick = async () => {
     const f = factorOf(r); if (Math.abs(f - 1) < 1e-9 && !sc.sub) { toast('Already at the base amounts'); return; }
-    if (!(await confirmBox('<h3>Use these amounts as the recipe?</h3><p>Every amount is multiplied by ' + fmtNum(f, 3) + (sc.sub ? ', the shoulder / belly lines are replaced by the loin and back fat shown,' : '') + ' and saved (you can undo this from History).</p>', 'Save'))) return;
+    const ns = bs ? r1(bs * f) : null;
+    if (!(await confirmBox('<h3>Use these amounts as the recipe?</h3><p>Every amount is multiplied by ' + fmtNum(f, 3) + (sc.sub ? ', the shoulder / belly lines are replaced by the loin and back fat shown,' : '') + (ns ? ', “Serves” becomes ' + fmtNum(ns, 1) + ',' : '') + ' and saved (you can undo this from History).</p>', 'Save'))) return;
     const d = clone(r); d.ingredients = d.ingredients.filter(i => i._sub !== 'replaced'); d.ingredients.forEach(i => { delete i._sub; delete i._role; if (i.amount != null) i.amount = Math.round(i.amount * f * 1000) / 1000; });
+    if (ns) { if (d.dp && d.dp.serves) d.dp.serves = ns; if (d.notes) d.notes = d.notes.replace(/\b(serves?\s+)\d+/i, (x, a) => a + ns); }   // 5.17.1
     delete scaleState[r.id]; await saveRecipe(r.id, d);
   };
 }
@@ -209,6 +219,7 @@ function showAdditives(r) {
 }
 function drawAmounts(r) {
   const f = factorOf(r), c = calc(r, f), base = calc(r, 1);
+  const sv = $('#sc-serves'), bs = SUB.servesOf(recipeById(r.id) || r); if (sv && bs && document.activeElement !== sv) sv.value = r1(bs * f);   // 5.17.1
   const fe = $('#sc-factor'); if (fe) fe.textContent = '× ' + fmtNum(f, 3) + ' · batch ≈ ' + fmtNum(c.total) + ' g';
   const ps = $('#print-scale'); if (ps) ps.textContent = 'Scaled × ' + fmtNum(f, 3) + ' · batch ≈ ' + fmtNum(c.total) + ' g' + (r.ingredients.some(i => i._sub) ? ' · pork loin + back fat instead of shoulder / belly' : '');
   const sa = collOf(r) === 'sausage', run = curRun(r.id), keys = ingKeys(r), ncol = (sa ? 5 : 4) + (run ? 1 : 0);
