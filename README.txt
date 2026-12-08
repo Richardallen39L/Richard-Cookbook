@@ -1,9 +1,10 @@
-Richard Cookbook 5.8.1  (shell and UI kit)
+Richard Cookbook 5.8.2  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.8.2: Make this recipe can scale by any ingredient with an amount, including counted ones (4 duck legs, 6 eggs).
   5.8.1: the unit list always offers g, kg, ml, l, tsp, tbsp, cup, oz and lb, whatever is in Settings.
   5.8.0: AI fill-in (js/aifill.js). The editor shows a Gaps line (missing amounts, method, category; for cheese, step times
   and maturing stages) with an AI fill in button; after an AI import you are asked. Everything filled in is marked with a yellow

@@ -1,9 +1,9 @@
 'use strict';
 const sumOpen = () => { try { return localStorage.getItem('rc:sum') === '1'; } catch (e) { return false; } };
 /* ====================== recipe view ====================== */
-function scalable(r) {   // ingredient names that have a weight we can scale by
+function scalable(r) {   // ingredient names we can scale by: anything with an amount, counted items too (4 duck legs) since 5.8.2
   const seen = [];
-  r.ingredients.forEach(i => { if (gramsOf(i, 1) > 0 && !seen.includes(i.name)) seen.push(i.name); });
+  r.ingredients.forEach(i => { if (i.amount > 0 && !seen.includes(i.name)) seen.push(i.name); });
   return seen;
 }
 function getScale(r) {
