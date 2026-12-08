@@ -1,9 +1,12 @@
-Richard Cookbook 5.15.1  (shell and UI kit)
+Richard Cookbook 5.15.2  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.15.2: tidy-up: Tools has one ✦ Fill in missing AI data for all recipes (party data, Making ahead fields, origin and
+  main ingredient, each ticked); the two separate tools, Bring in Cheese Book data and the old Smart import settings code
+  are gone.
   5.15.1: the main-ingredient groups are editable in Settings > Organisation (add, rename, describe for the AI, delete).
   5.15.0: layout: tabs (short names) in the toolbar row beside New, and icon buttons for Search, Undo and Redo; the tabs fold
   into one drop-down when there is no room. The filter drop-downs run across the row below (the Find box only on Library,

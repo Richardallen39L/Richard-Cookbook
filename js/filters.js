@@ -163,33 +163,44 @@ const FB = (function () {
     let j = null; try { j = JSON.parse(t.slice(s, e + 1)); } catch (x) {} if (!j) throw new Error('the AI did not return a usable answer');
     return { origin: String(j.origin || '').trim(), main: mains().some(m => m[0] === j.main) ? j.main : '' };
   }
+  /* 5.15.2: one tool for everything the AI fills in across the recipes; each part only where it is missing */
   async function batch() {
     if (!AIR.hasKey()) { toast('This needs an API key: Settings, AI and Library', true); return; }
-    const okMain = r => mains().some(m => m[0] === r.main), todo = S.recipes.filter(r => r.collection !== 'cheese' && (!r.origin || !okMain(r) || !DP.has(r)));
-    if (!todo.length) { toast('Every recipe already has its course, origin and main ingredient'); return; }
-    const nf = todo.filter(r => !r.origin || !okMain(r)).length, nd = todo.filter(r => !DP.has(r)).length;
-    const ok = await modal('<h3>Fill in the filters for all recipes</h3><p><b>' + todo.length + '</b> recipe' + (todo.length === 1 ? '' : 's') + ' need something (cheese-making recipes left out): ' + nf + ' without an origin or main ingredient, ' + nd + ' without dinner-party data (which holds the course).</p>' +
-      '<p>The AI fills in only what is missing, marked ✦ for you to check. Each recipe is saved as it is done (History keeps the earlier version). Expect about a penny a recipe. You can stop at any time.</p>', [{ label: 'Cancel', value: false }, { label: 'Start', cls: 'primary', value: true }]);
-    if (!ok) return;
-    const pr = document.createElement('div'); pr.className = 'overlay'; pr.innerHTML = '<div class="modal"><h3>Filling in the filters</h3><p id="fb-p">Starting…</p><div class="row"><button class="btn" id="fb-stop">Stop</button></div></div>';
-    document.body.appendChild(pr); let stop = false; pr.querySelector('#fb-stop').onclick = () => { stop = true; pr.querySelector('#fb-stop').disabled = true; };
-    let n = 0, bad = 0; const q = todo.slice(), fails = [], at = new Date().toISOString().slice(0, 10);
+    const okMain = r => mains().some(m => m[0] === r.main), recs = S.recipes.filter(r => r.collection !== 'cheese');
+    const needDp = r => !DP.has(r), needFin = r => DP.has(r) && !r.dp.na && !r.dp.fin_asked && !r.dp.stop && !r.dp.hold && !r.dp.fin_where, needFb = r => !r.origin || !okMain(r);
+    const nDp = recs.filter(needDp).length, nFin = recs.filter(needFin).length, nFb = recs.filter(needFb).length;
+    if (!nDp && !nFin && !nFb) { toast('Nothing is missing: every recipe has its AI data'); return; }
+    const tick = (id, n, t) => '<label class="chk" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="' + id + '" style="width:auto"' + (n ? ' checked' : ' disabled') + '> ' + t + ' <b style="margin-left:auto">' + n + '</b></label>';
+    const pick = await modal('<h3>Fill in missing AI data</h3><p>For recipes on every tab except cheese-making. Only what is missing is filled in, marked ✦ for you to check; nothing you have entered is changed.</p>' +
+      tick('ai-x-dp', nDp, 'Dinner-party data (courses, times, oven and hob, making ahead)') + tick('ai-x-fin', nFin, 'Making ahead fields, for recipes whose party data lacks them') + tick('ai-x-fb', nFb, 'Origin and main ingredient') +
+      '<p class="help">Each recipe is saved as it is done (History keeps the earlier version). About a penny a recipe for each part. You can stop at any time.</p>',
+      [{ label: 'Cancel', value: null }, { label: 'Start', cls: 'primary', value: o => ({ dp: o.querySelector('#ai-x-dp').checked, fin: o.querySelector('#ai-x-fin').checked, fb: o.querySelector('#ai-x-fb').checked }) }]);
+    if (!pick || !(pick.dp || pick.fin || pick.fb)) return;
+    const todo = recs.filter(r => (pick.dp && needDp(r)) || (pick.fin && needFin(r)) || (pick.fb && needFb(r)));
+    const pr = document.createElement('div'); pr.className = 'overlay'; pr.innerHTML = '<div class="modal"><h3>Filling in AI data</h3><p id="fb-p">Starting…</p><div class="row"><button class="btn" id="fb-stop">Stop</button></div></div>';
+    document.body.appendChild(pr); let stop = false; pr.querySelector('#fb-stop').onclick = () => { stop = true; pr.querySelector('#fb-stop').disabled = true; pr.querySelector('#fb-p').textContent += ' (stopping after the ones in progress)'; };
+    let n = 0, bad = 0, na = 0; const q = todo.slice(), fails = [], at = new Date().toISOString().slice(0, 10), num = v => v == null || v === '' || !isFinite(+v) ? null : +v;
     await Promise.all([0, 1, 2].map(async () => {
       while (q.length && !stop) {
         const r = q.shift();
         try {
           const cur = S.recipes.find(x => x.id === r.id); if (!cur) continue; const body = clone(cur); body.ai_fill = body.ai_fill || {};
-          if (!cur.origin || !okMain(cur)) { const c = await classify(cur); if (!cur.origin && c.origin) { body.origin = c.origin; body.ai_fill.origin = { at }; } if (!okMain(cur) && c.main) { body.main = c.main; body.ai_fill.main = { at }; } }
-          if (!DP.has(cur)) { const x = await DP.ask(cur); body.dp = x.dp; }
+          if (pick.fb && needFb(cur)) { const c = await classify(cur); if (!cur.origin && c.origin) { body.origin = c.origin; body.ai_fill.origin = { at }; } if (!okMain(cur) && c.main) { body.main = c.main; body.ai_fill.main = { at }; } }
+          if (pick.dp && needDp(cur)) { const x = await DP.ask(cur); body.dp = x.dp; if (x.dp && x.dp.na) na++; }
+          else if (pick.fin && needFin(cur)) { const j = await DP.askFin(cur), d = body.dp;
+            d.stop = String(j.stop || '').trim(); d.hold = String(j.hold || '').trim(); d.fin_where = String(j.fin_where || ''); d.fin_c = num(j.fin_c); d.fin_min = num(j.fin_min); d.fin_asked = true; if (d.stop || d.hold || d.fin_where) d.ai_fin = { at }; }
+          if (!Object.keys(body.ai_fill).length) delete body.ai_fill;
           await api('PUT', '/api/recipes/' + r.id, body); n++;
         } catch (e) { bad++; fails.push(r.name + ': ' + (e.message || e)); if (/API 40[13]|No API key/.test(e.message || '')) stop = true; }
         pr.querySelector('#fb-p').textContent = 'Done ' + n + ' of ' + todo.length + (bad ? ', ' + bad + ' failed' : '') + '…';
       }
     }));
     pr.remove(); await load(); render();
-    await modal('<h3>Filters filled in</h3><p>' + n + ' recipe' + (n === 1 ? '' : 's') + ' done' + (q.length ? '; ' + q.length + ' not done (stopped)' : '') + (bad ? '; ' + bad + ' failed' : '') + '.</p>' +
-      (fails.length ? '<details><summary>Failures</summary><ul>' + fails.slice(0, 20).map(f => '<li>' + esc(f) + '</li>').join('') + '</ul></details>' : '') + '<p class="help">More ▾ › ✦ AI not yet checked lists them for checking.</p>', [{ label: 'OK', cls: 'primary', value: true }]);
+    await modal('<h3>AI data filled in</h3><p>' + n + ' recipe' + (n === 1 ? '' : 's') + ' done' + (na ? ' (' + na + ' marked as not a dinner-party dish)' : '') + (q.length ? '; ' + q.length + ' not done (stopped)' : '') + (bad ? '; ' + bad + ' failed' : '') + '.</p>' +
+      (fails.length ? '<details><summary>Failures</summary><ul>' + fails.slice(0, 20).map(f => '<li>' + esc(f) + '</li>').join('') + '</ul></details>' : '') +
+      '<p class="help">More ▾ › ✦ AI not yet checked, Party data not checked, and Origin or main ingredient missing help you work through them. Run this again to retry any that failed.</p>', [{ label: 'OK', cls: 'primary', value: true }]);
   }
+
   /* ---------- Settings > Organisation: the main-ingredient groups ---------- */
   function settingsCard() {
     const M = mains(), cnt = {}; S.recipes.forEach(r => { if (r.main) cnt[r.main] = (cnt[r.main] || 0) + 1; });

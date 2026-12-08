@@ -446,23 +446,6 @@ function renderRefs() {
   $('#r-new').onclick = newRef;
   $$('[data-tab]').forEach(b => b.onclick = async () => { if (dirty && !(await confirmBox('<h3>Discard your changes?</h3>', 'Discard', true))) return; dirty = false; V.refTab = +b.dataset.tab; renderRefs(); });
 }
-function drawSmartCard() {
-  const c = $('#smart-card'); if (!c) return;
-  const sm = S.smart || {}, on = !!(S.settings && S.settings.smart_import), model = S.smart_model || 'claude-sonnet-5-5';
-  c.innerHTML = `<h2>Smart import (optional)</h2>
-    <p class="help">Importing from a file always works on this computer. If you add an Anthropic API key you can also let Claude read the file, which copes better with untidy PDFs and web-page clutter. <b>When you use it, the text of the file you are importing is sent to Anthropic;</b> nothing is sent otherwise. Use is charged to your Anthropic account (typically a few pence per recipe). The key is stored encrypted for your Windows user in your profile folder, not in the recipe database, backups or exports.</p>
-    <div class="form-grid" style="max-width:640px">
-      <label class="f">API key${sm.has_key ? ' (saved, ends …' + esc(sm.last4) + ')' : ''}<input id="sm-key" type="password" autocomplete="off" placeholder="${sm.has_key ? 'Paste a new key to replace it' : 'sk-ant-…'}"></label>
-      <label class="f">Model<input id="sm-model" value="${esc(model)}"></label></div>
-    <p class="row-inline"><button class="btn small" id="sm-save">Save key</button>${sm.has_key ? ' <button class="btn small" id="sm-test">Test</button> <button class="btn small danger" id="sm-del">Remove key</button>' : ''}
-      <label class="row-inline" style="text-transform:none;font-weight:400"><input type="checkbox" id="sm-on" ${on ? 'checked' : ''} ${sm.has_key ? '' : 'disabled'} style="width:auto"> Use Smart import by default</label></p>`;
-  const refresh = async () => { await load(); drawSmartCard(); };
-  $('#sm-save').onclick = async () => { const k = $('#sm-key').value.trim(); if (!k) { toast('Paste the key first', true); return; } try { await api('POST', '/api/smart/key', { key: k }); await refresh(); toast('Key saved'); } catch (e) { toast(e.message, true); } };
-  $('#sm-model').onchange = async e => { try { await api('PUT', '/api/settings', { smart_model: e.target.value.trim() }); await refresh(); toast('Model saved'); } catch (er) { toast(er.message, true); } };
-  $('#sm-on').onchange = async e => { try { await api('PUT', '/api/settings', { smart_import: e.target.checked }); await refresh(); } catch (er) { toast(er.message, true); } };
-  if ($('#sm-test')) $('#sm-test').onclick = async () => { toast('Testing…'); try { const r = await api('POST', '/api/smart/test'); toast('Connected (' + r.model + ')'); } catch (e) { toast(e.message, true); } };
-  if ($('#sm-del')) $('#sm-del').onclick = async () => { if (!(await confirmBox('<h3>Remove the API key?</h3><p>Smart import stops working until you add a key again.</p>', 'Remove', true))) return; try { await api('POST', '/api/smart/key', { key: '' }); await api('PUT', '/api/settings', { smart_import: false }); await refresh(); toast('Key removed'); } catch (e) { toast(e.message, true); } };
-}
 async function newRef() {
   try { const r = await api('POST', '/api/ref_tables', { name: 'New table ' + (S.ref_tables.length + 1), columns: ['Column 1', 'Column 2'], rows: [['', '']], note: '' }); await load(); V.page = 'refs'; V.refTab = r.id; render(); } catch (e) { toast(e.message, true); }
 }

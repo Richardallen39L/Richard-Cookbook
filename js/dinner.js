@@ -232,5 +232,5 @@ const DP = (function () {
       catch (e) { toast('The AI could not fill it in: ' + e.message, true); b.disabled = false; } finally { pt.done(); }
     };
   }
-  return { ask, COURSES, clean, has, eligible, editorHtml, bindEditor, viewHtml, bindView, summary, batch, settingsHtml, bindSettings, kitchen };
+  return { ask, askFin, COURSES, clean, has, eligible, editorHtml, bindEditor, viewHtml, bindView, summary, batch, settingsHtml, bindSettings, kitchen };
 })();

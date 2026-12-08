@@ -8,7 +8,7 @@
     'mk-cancel2': 'Stop the make in progress without saving it', 'mk-past': 'Record a make you did earlier', 'sum-more': 'Show or hide the detail behind weight, salt and fat',
     'b-quit': 'Save everything and close Richard Cookbook', 'b-salt': 'Check the salt % of every recipe against its target', 'b-fat': 'See the fat % of every recipe', 'b-ranges': 'The target salt ranges for sausages',
     'b-refs': 'Your reference tables', 'b-settings': 'All settings in one place', 'mi-new': 'Create a new recipe on this tab', 'mi-search': 'Search every tab and the notes', 'mi-list': 'Show or hide the recipe list',
-    'mi-back': 'Go back to the previous recipe', 'mi-fwd': 'Go forward again', 'mi-import': 'Bring recipes in from a file, a photo or pasted text', 'mi-cheese-import': 'Copy recipes, notes and makes from the old Cheese Book folder in Drive (nothing there is changed)',
+    'mi-back': 'Go back to the previous recipe', 'mi-fwd': 'Go forward again', 'mi-import': 'Bring recipes in from a file, a photo or pasted text',
     'mi-about': 'Version and where the app came from', 'cb-legacy': 'Copy your recipes, notes and makes from the old Cheese Book folder (nothing there is changed)', 'cb-si': 'Sign in to Google so your cheese recipes can load'
   };
   const BY_LV = { go: 'Start a live make now: timers, readings and alarms', live: 'Go back to the live make', plan: 'Show the plan instead of the live make', logs: 'Notes and results from earlier makes of this cheese',
