@@ -1,9 +1,15 @@
-Richard Cookbook 5.17.3  (shell and UI kit)
+Richard Cookbook 5.18.0  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.18.0: Bulk import (js/bulk.js; Tools > Bulk import, or from the import card). Drop many files or a folder; each is read as a
+          single import would be (device, plus the AI cross-check if chosen; files with several recipes split). Every recipe is
+          compared with the library, the Trash and the rest of the batch (name and ingredient likeness, and the source file name):
+          New / Possible duplicate / Already there / Curing agent (opened one by one) / Needs a look / Could not read. Tick and
+          Import, or Open... into the usual editor and back. Readings are kept on the device (IndexedDB), so dropping the same files
+          again resumes without reading or paying twice. Lines the readings disagree on are saved with the AI mark for checking.
   5.17.3: icon C (open book, gold star, red ribbon).
   5.17.2: clicking a recipe used as an ingredient opens it scaled to the batches shown, with Back to the parent; new icon.
   5.17.1: Serves box in Make this recipe (type the people, every amount scales); Use as the recipe also updates Serves

@@ -547,7 +547,16 @@ function impCardHTML() {
       <input type="file" id="imp-photo-file" accept="image/*" capture="environment" hidden></div>
     ${smartOK() ? `<p class="row-inline" style="margin:10px 0 0"><label><input type="radio" name="imp-mode" value="rules" ${smartOn() ? '' : 'checked'} style="width:auto"> This device only (free)</label>
       <label><input type="radio" name="imp-mode" value="smart" ${smartOn() ? 'checked' : ''} style="width:auto"> ✦ This device and the AI, cross-checked (the file is sent to Anthropic)</label></p>` : '<p class="help">With an API key (Settings, AI and Library) the AI reads the recipe too, and the two readings are cross-checked.</p>'}
-    <p class="help">Recipe Book turns the file into a draft below. You check it, change anything you like, then Save.</p></div>`;
+    <p class="help">Recipe Book turns the file into a draft below. You check it, change anything you like, then Save. <b>Lots of files?</b> <button class="btn small" id="imp-bulk">Bulk import…</button></p></div>`;
+  if (V.bulkOpen) return `<div class="card" id="imp-card"><h2>📄 From bulk import: ${esc(im.name)}</h2>
+    <p class="row-inline"><button class="btn small" id="imp-bulkback">← Back to the bulk list</button><span class="help">Save adds this recipe and takes you back to the list; Cancel goes back without it.</span></p>
+    <p>${im.mode === 'smart' ? 'Read by the AI and this device.' : 'Read by this device.'} ${esc(im.guesses.join(' · '))} <span class="muted">(guessed, so please check)</span></p>
+    ${(im.cc || []).map(t => '<p class="help"><b>' + esc(t) + '</b></p>').join('')}
+    ${im.flagged ? `<p><b>⚠ ${im.flagged} ingredient line${im.flagged === 1 ? '' : 's'}</b> need a look (highlighted below).</p>` : ''}
+    ${im.warnings.map(w => '<p class="help">ⓘ ' + esc(w) + '</p>').join('')}
+    ${im.dupe ? '<p style="color:var(--bad)"><b>A recipe called “' + esc(im.dupe) + '” already exists.</b> Change the name before saving.</p>' : ''}
+    <div class="row-inline"><button class="btn small" id="imp-orig">Show the original text</button>
+      ${im.token ? `<label class="row-inline" style="font-size:calc(13px*var(--ts,1))"><input type="checkbox" id="imp-keep" ${im.keep ? 'checked' : ''} style="width:auto"> Keep a copy of the file in Drive and link it</label>` : ''}</div></div>`;
   return `<div class="card" id="imp-card"><h2>📄 ${im.q ? 'Recipe ' + im.q.i + ' of ' + im.q.n + ' from ' : 'Draft made from '}${esc(im.name)}</h2>
     ${im.q ? `<p class="row-inline"><span class="help">Save this one to open the next. Cancel stops importing the rest.</span><button class="btn small" id="imp-skip">Skip this recipe</button></p>` : ''}
     <p>${im.mode === 'smart' ? 'Read by the AI and this device.' : 'Read by this device.'} ${esc(im.guesses.join(' · '))} <span class="muted">(guessed, so please check)</span></p>
@@ -574,6 +583,8 @@ function bindImport() {
     drop.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) importFile(f); });
   }
   if ($('#imp-orig')) $('#imp-orig').onclick = toggleOrig;
+  if ($('#imp-bulk')) $('#imp-bulk').onclick = async () => { if (dirty && !(await confirmBox('<h3>Throw away this draft?</h3>', 'Discard', true))) return; dirty = false; V.draft = null; V.page = 'bulk'; render(); };
+  if ($('#imp-bulkback')) $('#imp-bulkback').onclick = () => $('#e-cancel').click();
   if ($('#imp-skip')) $('#imp-skip').onclick = async () => { if (dirty && !(await confirmBox('<h3>Skip this recipe?</h3><p>Your edits to it are lost.</p>', 'Skip', true))) return; dirty = false; importNext(null); };
     if ($('#imp-copy')) $('#imp-copy').onclick = copyImportReport;
   if ($('#imp-keep')) $('#imp-keep').onchange = e => { V.imp.keep = e.target.checked; };
@@ -648,7 +659,7 @@ async function aiReadAll(text, meta, ctx) {
     if (j.name_from === 'text') parsed.warnings.push('This recipe has no title in the file: the AI named it from the text.');
     const r = dev ? AIR.cross(parsed.ingredients, dev.ingredients) : { nosplit: true, devOnly: [] };
     if (!parsed.name && dev && dev.name) parsed.name = dev.name;
-    return { parsed, mode: 'smart', cc: AIR.summary(r, k === 0 ? a.usage : null), devOnly: r.devOnly || [], name: parsed.name || 'Untitled recipe', named: j.name_from === 'text' };
+    return { parsed, mode: 'smart', cc: AIR.summary(r, k === 0 ? a.usage : null), devOnly: r.devOnly || [], name: parsed.name || 'Untitled recipe', named: j.name_from === 'text', usage: k === 0 ? a.usage : null };
   });
 }
 function pickRecipes(items) {
@@ -684,9 +695,10 @@ function importNext(saved) {
   if (++q.i >= q.items.length) { V.impQ = null; toast('That was the last recipe from the file'); return false; }
   draftFrom(q.items[q.i], q.text, q.meta, q.ctx); return true;
 }
-function draftFrom(it, text, meta, ctx) {
-  const parsed = it.parsed, mode = it.mode, cc = it.cc, devOnly = it.devOnly;
-  if (!parsed.name && meta.token && !V.impQ) {   // the text has no title line: the file name is the recipe name
+/* 5.18.0: the draft a reading makes, shared by the one-at-a-time import and bulk import */
+function buildDraft(it, text, meta, ctx, several) {
+  const parsed = it.parsed, mode = it.mode;
+  if (!parsed.name && meta.token && !several) {   // the text has no title line: the file name is the recipe name
     const fn = IMP.nameFromFile(meta.name);
     if (fn) { parsed.name = fn; parsed.warnings = (parsed.warnings || []).concat('The recipe name was taken from the file name (' + meta.name + ') because the text has no title line.'); }
   }
@@ -699,6 +711,11 @@ function draftFrom(it, text, meta, ctx) {
     const ch = convertIngredients(fin.draft.ingredients, true);
     if (ch.length) { const g = ch.filter(c => c.generic).map(c => c.name); parsed.warnings = (parsed.warnings || []).concat('Converted ' + plural(ch.length, 'amount') + ' to grams or millilitres; each original amount is in the ingredient\u2019s note.' + (g.length ? ' These cups or spoons have no row of their own in Settings \u2192 Conversions, so the general figure was used: ' + g.join(', ') + '.' : '')); }
   }
+  return fin;
+}
+function draftFrom(it, text, meta, ctx) {
+  const parsed = it.parsed, mode = it.mode, cc = it.cc, devOnly = it.devOnly;
+  const fin = buildDraft(it, text, meta, ctx, !!V.impQ || !!it.several);
   const nm = (fin.draft.name || '').toLowerCase();
   const dupe = nm && [].concat(S.recipes, S.trash || []).some(r => String(r.name || '').toLowerCase() === nm) ? fin.draft.name : '';
   if (V.impQ && V.impQ.book && V.impQ.book.book) Object.assign(fin.draft, V.impQ.book);

@@ -54,7 +54,7 @@ function render() {
   if (V.page === 'recipe' && V.id) { const rr = recipeById(V.id); if (rr && rr.collection === 'cheese') { V.coll = 'cheese'; V.page = 'cheese'; Cheese.select(rr.name); } }
   if (V.coll === 'cheese' && V.page === 'recipe') V.page = 'cheese';
   $('#app').classList.toggle('cheese', V.page === 'cheese');
-  ({ cheese: renderCheese, recipe: renderRecipe, new: renderNew, refs: renderRefs, salt: renderSalt, ranges: renderRanges, settings: renderSettings, note: renderNote, library: () => Library.show(), parties: () => Parties.show(), search: renderSearch, fat: renderFat }[V.page] || renderRecipe)();
+  ({ cheese: renderCheese, recipe: renderRecipe, new: renderNew, refs: renderRefs, salt: renderSalt, ranges: renderRanges, settings: renderSettings, note: renderNote, library: () => Library.show(), bulk: () => BULK.show(), parties: () => Parties.show(), search: renderSearch, fat: renderFat }[V.page] || renderRecipe)();
   navButtons();
 }
 

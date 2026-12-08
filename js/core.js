@@ -30,7 +30,7 @@ const SR = () => S.recipes.filter(r => collOf(r) === 'sausage');
 const scaleState = {};      // per-recipe scaling, kept in memory only
 let dirty = false;
 
-const VERSION = '5.17.3';
+const VERSION = '5.18.0';
 const CFG=window.RECIPE_CFG||{clientId:''};
 const dev=(location.hash.match(/dev=(\w+)/)||[])[1]||'main';
 const SimDrive={async _w(){if(localStorage.getItem('sim:offline'))throw new Error('offline');await new Promise(r=>setTimeout(r,20))},
@@ -836,7 +836,7 @@ function flagUnsure(parsed, lines) {   // highlight the ingredient lines whose n
 }
 /* OCR END */
 
-async function extractFile(file) {
+async function extractFile(file, opt) {   // opt.whole (5.18.0, bulk import): read a photo as a whole page, without asking where the recipe is
   const ext = (file.name.match(/\.[^.]+$/) || [''])[0].toLowerCase();
   if (file.size > 30 * 1024 * 1024) throw new Error('that file is bigger than 30 MB');
   if (!file.size) throw new Error('that file is empty');
@@ -859,7 +859,7 @@ async function extractFile(file) {
     const pt = progressToast('Preparing the picture…');
     try {
       const whole = await fileToCanvas(file);
-      pt.done(); const areas = await cropDialog(whole); pt.set('Preparing the picture…'); document.body.appendChild(pt.el);
+      pt.done(); const areas = opt && opt.whole ? [whole] : await cropDialog(whole); pt.set('Preparing the picture…'); document.body.appendChild(pt.el);
       if (!areas) { const e = new Error('cancelled'); e.silent = true; throw e; }
       const cvs = areas.map(a => prepCanvas(rotateBy(a, deskewAngle(a, 6))));   // each box is also straightened on its own: the lines of a block rarely slope like the rest of the page
       ocr = await ocrCanvases(cvs, m => pt.set(m), 4, 'area'); text = ocr.text; ocr.dbg = areas.map(a => a.dbg).filter(Boolean).join(' | ') + '; each box read as one column'; img = URL.createObjectURL(file);

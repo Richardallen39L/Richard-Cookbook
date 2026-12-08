@@ -22,5 +22,6 @@
   via('#mi-back', '#nav-back'); via('#mi-fwd', '#nav-fwd');
   $('#mi-where').onclick = () => Library.openFinder();
   $('#mi-aiall').onclick = () => FB.batch();
+  $('#mi-bulk').onclick = async () => { if (dirty && !(await confirmBox('<h3>Discard your changes?</h3>', 'Discard', true))) return; dirty = false; V.edit = false; V.draft = null; V.page = 'bulk'; render(); };
   $('#mi-about').onclick = () => toast('Richard Cookbook v' + VERSION + ', built on Recipe Book 4.0.0');
 })();

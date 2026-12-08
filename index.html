@@ -384,6 +384,14 @@ details.dpcard>summary{cursor:pointer;list-style:none}details.dpcard>summary::-w
 .bookline{color:var(--muted);margin:2px 0 6px;width:100%}.bookline a,ul.lbrecs a{color:var(--blue);cursor:pointer;text-decoration:underline}
 .bookpick{margin-top:8px;gap:12px;align-items:flex-end}
 #lb-fq{padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--input);color:var(--ink);font:inherit}
+/* 5.18.0 bulk import */
+table.bk{border-collapse:collapse;width:100%}table.bk td,table.bk th{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+table.bk .bkname{min-width:240px;width:100%}table.bk tr.bkdone{opacity:.65}table.bk select{min-width:150px}.bkfile{font-size:calc(12px*var(--ts,1))}
+.bkst{display:inline-block;padding:1px 8px;border-radius:10px;font-size:calc(12px*var(--ts,1));font-weight:600}
+.bkst.good{background:var(--ok-bg);color:var(--ok)}.bkst.warn{background:var(--warn-bg);color:var(--warn)}.bkst.bad{background:var(--bad-bg);color:var(--bad)}.bkst.muted{background:var(--grey-bg);color:var(--ink)}
+.bkviews{flex-wrap:wrap;gap:6px}.bkchip{padding:3px 10px;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}.bkchip.on{background:var(--accent-soft);border-color:var(--blue)}
+.bkbar{height:8px;border-radius:4px;background:var(--grey-bg);overflow:hidden;margin:6px 0}.bkbar div{height:100%;background:var(--blue)}
+.bkcmp{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-height:60vh;overflow:auto}
 </style>
 </head>
 <body>
@@ -412,6 +420,7 @@ details.dpcard>summary{cursor:pointer;list-style:none}details.dpcard>summary::-w
       <button class="mi" data-click="mk-cancel2">Cancel make</button></div></div>
     <div class="menu" data-menu="tools"><button class="mbtn" aria-haspopup="true">Tools</button><div class="mpanel" hidden>
       <button class="mi first" id="mi-import">Import recipes</button>
+      <button class="mi" id="mi-bulk" title="Read a folder of recipe files at once, check for duplicates, then import">Bulk import…</button>
       <button class="mi" id="b-salt">Salt report</button>
       <button class="mi" id="b-fat">Fat report</button>
       <button class="mi" id="b-ranges" title="Salt ranges">Salt ranges</button>
@@ -481,6 +490,7 @@ details.dpcard>summary{cursor:pointer;list-style:none}details.dpcard>summary::-w
 <script src="js/plan.js"></script>
 <script src="js/filters.js"></script>
 <script src="js/shop.js"></script>
+<script src="js/bulk.js"></script>
 <script src="js/parties.js"></script>
 <script src="js/menus.js"></script>
 <script src="js/tips.js"></script>

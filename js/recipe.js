@@ -425,6 +425,7 @@ function renderEditor() {
   const cancel = async () => {
     if (dirty && !(await confirmBox('<h3>Discard your changes?</h3>' + (V.impQ ? '<p>The rest of the recipes from the file are not imported.</p>' : ''), 'Discard', true))) return;
     dirty = false; V.impQ = null;
+    if (isNew && V.bulkOpen) { V.bulkOpen = null; V.draft = null; V.page = 'bulk'; render(); return; }   // 5.18.0: back to the bulk list, nothing saved
     if (isNew) { V.page = 'recipe'; V.draft = null; const rr = recipeById(V.id); if (!rr || collOf(rr) !== V.coll) V.id = (S.recipes.find(x => collOf(x) === V.coll) || {}).id; } else { V.edit = false; V.draft = null; }
     if (V.returnTo) { V.stab = V.returnTo; V.returnTo = null; V.page = 'settings'; }
     render();
@@ -563,6 +564,7 @@ async function submitDraft() {
   const conv = (S.settings.conv_import !== false && body.collection === 'other') ? convertIngredients(body.ingredients, true) : [];   // typed or imported: grams and ml, the original goes in the note
   try {
     const out = d.id ? await api('PUT', '/api/recipes/' + d.id, body) : await api('POST', '/api/recipes', body);
+    if (!d.id && V.bulkOpen) { const k = V.bulkOpen; V.bulkOpen = null; dirty = false; V.imp = null; V.draft = null; await BULK.saved(k, out); return; }   // 5.18.0
     if (!d.id && V.impQ) { await load(); dirty = false; V.imp = null; toast('Saved “' + out.name + '”'); if (importNext(out)) return; }
     await load(); dirty = false; V.imp = null; V.page = 'recipe'; V.id = out.id; V.edit = false; V.draft = null; delete scaleState[out.id]; V.coll = out.collection || V.coll; if (V.returnTo) { V.stab = V.returnTo; V.returnTo = null; V.page = 'settings'; } render(); toast(conv.length ? 'Saved. ' + plural(conv.length, 'amount') + ' converted to g or ml (the originals are in the notes)' : 'Saved');
   } catch (e) { toast(e.message, true); }
