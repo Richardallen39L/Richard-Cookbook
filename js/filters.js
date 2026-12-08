@@ -122,7 +122,7 @@ const FB = (function () {
     $('#count').textContent = rs.length + ' of ' + total + ' recipes' + (st.all ? ' in all tabs' : '');
     const F = st.more.has('aifail') ? fails() : null;
     const item = (r, g) => '<a style="--cat:' + catColour(g || r.category || 'x') + '" data-id="' + r.id + '" class="' + (V.page === 'recipe' && V.id === r.id ? 'sel' : '') + '"' + (F && F[r.id] ? ' title="' + esc('AI fill-in failed ' + F[r.id].at + ': ' + F[r.id].err) + '"' : '') + '>' + dotFor(r) + '<span class="nm">' + esc(r.name) + '</span>' +
-      (collOf(r) !== V.coll ? '<span class="pill coll">' + esc(COLL_NAME[collOf(r)] || '') + '</span>' : '') + (r.favorite ? '<span class="fav">★</span>' : '') + '</a>';
+      (collOf(r) !== V.coll ? '<span class="pill coll">' + esc(COLL_NAME[collOf(r)] || '') + '</span>' : '') + (r.favorite ? '<span class="fav">★</span>' : '') + (AIF.hasAi(r) ? '<span class="aimk" title="' + esc('AI not yet checked: ' + AIF.pending(r).join(', ')) + '">✦</span>' : '') + '</a>';
     let h = '';
     if (st.sort === 'az') {
       const groups = {}; rs.forEach(r => { const g = r.category || 'Uncategorised'; (groups[g] = groups[g] || []).push(r); });

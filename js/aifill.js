@@ -143,7 +143,24 @@ const AIF = (function () {
     if (res.rejected.length) await modal('<h3>AI fill-in</h3><p>' + esc(msg) + '</p><p class="help">Tokens in/out: ' + res.usage.in + ' / ' + res.usage.out + '.</p>', [{ label: 'OK', cls: 'primary', value: true }]);
     else toast(msg);
   }
-  const hasAi = r => !!((r.ingredients || []).some(i => i.ai) || (r.ai_fill && (r.ai_fill.method || r.ai_fill.category || r.ai_fill.origin || r.ai_fill.main)) || (r.cheese && ((r.cheese.steps || []).some(x => x.ai) || (r.cheese.age || []).some(a => a.ai))));
   const mark = (ai, extra) => ai ? '<span class="aimk" title="' + esc('Filled in by the AI on ' + ai.at + (ai.why ? ': ' + ai.why : '') + '. Not yet checked by you.' + (extra || '')) + '">✦</span>' : '';
-  return { METHODS, cureCheck, gapsRecipe, gapsCheese, fillRecipe, fillCheese, offer, go, hasAi, mark };
+  /* 5.15.4: everything on a recipe the AI filled in and you have not yet checked */
+  function pending(r) {
+    const L = [], a = r.ai_fill || {}, n = (r.ingredients || []).filter(i => i.ai).length, p = r.dp || {};
+    if (n) L.push(n + ' ingredient amount' + (n === 1 ? '' : 's'));
+    if (a.method) L.push('method'); if (a.category) L.push('category'); if (a.origin) L.push('origin'); if (a.main) L.push('main ingredient');
+    if (p.ai) L.push('dinner-party data'); else if (p.ai_fin) L.push('making-ahead fields');
+    if (r.cheese && ((r.cheese.steps || []).some(x => x.ai) || (r.cheese.age || []).some(x => x.ai))) L.push('cheese steps');
+    return L;
+  }
+  function acceptAll(r) {
+    const b = clone(r), on = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    (b.ingredients || []).forEach(i => { if (i.ai) { i.note = (i.note ? i.note + '; ' : '') + 'AI amount, accepted ' + on; delete i.ai; } });
+    delete b.ai_fill;
+    if (b.dp) { delete b.dp.ai; delete b.dp.ai_fin; b.dp.checked = true; }
+    if (b.cheese) { (b.cheese.steps || []).forEach(x => delete x.ai); (b.cheese.age || []).forEach(x => delete x.ai); }
+    return b;
+  }
+  const hasAi = r => pending(r).length > 0;
+  return { pending, acceptAll, METHODS, cureCheck, gapsRecipe, gapsCheese, fillRecipe, fillCheese, offer, go, hasAi, mark };
 })();

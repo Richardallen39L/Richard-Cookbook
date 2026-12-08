@@ -37,6 +37,7 @@ function renderRecipe() {
   const r = sc.sub ? subRecipe(r0) : r0, names = scalable(r), subP = canSub(r0) ? subParts(r0) : null;
   const ingSel = r.ingredients.find(i => i.name === sc.ing), run = curRun(r0.id), savedView = !!(run && run.finished);
   m.innerHTML = `
+  ${AIF.pending(r0).length ? '<div class="aibar noprint"><span>✦ Filled in by the AI and not yet checked: <b>' + esc(AIF.pending(r0).join(', ')) + '</b>.</span><button class="btn small" id="ai-acc-all">✦ Accept all</button><span class="help">or check them one by one under Edit</span></div>' : ''}
   ${V.returnParty ? '<p class="noprint"><button class="btn small" id="back-party">← Back to the dinner party</button> <span class="help">Scaled for the table.</span></p>' : ''}
   <div class="rhead">
     <div class="rtitle"><h1>${esc(r.name)}</h1>${r0.origin || r0.main ? '<div class="bookline">' + [r0.origin ? esc(r0.origin) + (r0.ai_fill && r0.ai_fill.origin ? ' ' + AIF.mark(r0.ai_fill.origin) : '') : '', r0.main ? esc(FB.mainName(r0.main)) + (r0.ai_fill && r0.ai_fill.main ? ' ' + AIF.mark(r0.ai_fill.main) : '') : ''].filter(Boolean).join(' · ') + '</div>' : ''}${Library.bookLine(r0)}</div>
@@ -92,6 +93,10 @@ function renderRecipe() {
   $('#a-fav').onclick = async () => { const d = clone(r0); d.favorite = !d.favorite; await saveRecipe(r.id, d); };
   $('#a-edit').onclick = () => { V.edit = true; V.draft = clone(r0); dirty = false; renderRecipe(); };
   if ($('#back-party')) $('#back-party').onclick = () => setColl('parties');
+  if ($('#ai-acc-all')) $('#ai-acc-all').onclick = async () => {
+    if (!(await confirmBox('<h3>Accept everything the AI filled in?</h3><p>' + esc(AIF.pending(r0).join(', ')) + '. The ✦ markers go; ingredient notes record that the amounts came from the AI.</p>', 'Accept all'))) return;
+    try { await api('PUT', '/api/recipes/' + r0.id, AIF.acceptAll(r0)); await load(); render(); toast('Accepted'); } catch (e) { toast(e.message, true); }
+  };
   DP.bindView(r0);
   $('#a-dup').onclick = () => { const d = clone(r0); const taken = new Set(allRecipes().map(x => String(x.name).toLowerCase())); let nn = r.name + ' (copy)', k = 2; while (taken.has(nn.toLowerCase())) nn = r.name + ' (copy ' + (k++) + ')'; d.name = nn; d.id = 0; d.favorite = false; delete d.versions; V.page = 'new'; V.draft = d; dirty = true; render(); };
   addBackBar();
