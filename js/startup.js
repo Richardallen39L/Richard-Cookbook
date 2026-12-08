@@ -21,6 +21,7 @@ function startView() {
   try { last = localStorage.getItem('rc.last.' + V.coll); } catch (e) {}
   if (V.coll === 'cheese') V.page = 'cheese';
   else if (V.coll === 'library') V.page = 'library';
+  else if (V.coll === 'parties') V.page = 'parties';
   else if (V.coll === 'notes') { V.page = 'note'; V.noteId = (S.notes[0] || {}).id || null; }
   else { const lr = last && recipeById(+last); V.id = lr && collOf(lr) === V.coll ? lr.id : (S.recipes.find(r => collOf(r) === V.coll) || {}).id || null; }
 }

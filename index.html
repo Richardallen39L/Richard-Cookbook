@@ -333,6 +333,12 @@ body.ps .cb #sheet{display:block}}
 #lb-find a.lbhit:hover,#lb-find a.lbhit.sel{background:var(--accent-soft);border-color:var(--accent)}
 #lb-find a.lbhit img,#lb-find .lbnoimg{width:34px;height:46px;object-fit:cover;border-radius:3px;flex:none;background:var(--grey-bg)}
 #lb-find .why{color:var(--muted)}
+/* Cooking plan (5.11.0) */
+table.plantab{width:100%;border-collapse:collapse}table.plantab td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}table.plantab td.num{white-space:nowrap;width:120px}
+tr.pk-mark td{font-weight:700;background:var(--accent-soft)}tr.pk-break td,tr.pk-cook td{color:var(--muted)}ul.planlist{list-style:none;padding-left:6px}.plangrid{margin-bottom:8px}
+/* Dinner Parties (5.10.0) */
+ul.ptitems{margin:6px 0 8px;padding-left:20px}ul.ptitems li{margin:4px 0}ul.ptitems a{color:var(--blue);cursor:pointer}.ptmv{display:flex;flex-direction:column}
+.pklist{max-height:50vh;overflow:auto;margin-top:8px}label.pkrow{display:flex;gap:8px;align-items:flex-start;padding:5px 2px;border-bottom:1px solid var(--line);text-transform:none;font-weight:400}
 /* Dinner-party data (5.9.0) */
 details.dpcard>summary{cursor:pointer;list-style:none}details.dpcard>summary::-webkit-details-marker{display:none}details.dpcard>summary::before{content:'▸ ';color:var(--muted)}details.dpcard[open]>summary::before{content:'▾ '}
 .dpcourses{margin:8px 0}.dpgrid{margin-top:6px}
@@ -431,6 +437,8 @@ details.dpcard>summary{cursor:pointer;list-style:none}details.dpcard>summary::-w
 <script src="js/airead.js"></script>
 <script src="js/aifill.js"></script>
 <script src="js/dinner.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/parties.js"></script>
 <script src="js/menus.js"></script>
 <script src="js/tips.js"></script>
 <script src="js/boot.js"></script>

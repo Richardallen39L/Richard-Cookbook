@@ -16,7 +16,7 @@ let COLLS = [], TABIDS = new Set(), COLL_NAME = {};
 const tabList = () => (S && S.settings && Array.isArray(S.settings.tabs) && S.settings.tabs.length ? S.settings.tabs : DEFAULT_TABS);
 function refreshTabs() {
   const t = tabList();
-  COLLS = t.map(x => [x.id, (x.emoji ? x.emoji + ' ' : '') + x.label]).concat([['cheese', '🧀 Cheese'], ['library', '📚 Library'], ['notes', '📝 Notes']]);
+  COLLS = t.map(x => [x.id, (x.emoji ? x.emoji + ' ' : '') + x.label]).concat([['cheese', '🧀 Cheese'], ['library', '📚 Library'], ['parties', '🍽 Dinner Parties'], ['notes', '📝 Notes']]);
   TABIDS = new Set(COLLS.map(x => x[0])); COLL_NAME = {}; t.forEach(x => COLL_NAME[x.id] = x.label);
   if (!TABIDS.has(V.coll)) V.coll = COLLS[0][0];
 }
@@ -30,7 +30,7 @@ const SR = () => S.recipes.filter(r => collOf(r) === 'sausage');
 const scaleState = {};      // per-recipe scaling, kept in memory only
 let dirty = false;
 
-const VERSION = '5.9.0';
+const VERSION = '5.11.0';
 const CFG=window.RECIPE_CFG||{clientId:''};
 const dev=(location.hash.match(/dev=(\w+)/)||[])[1]||'main';
 const SimDrive={async _w(){if(localStorage.getItem('sim:offline'))throw new Error('offline');await new Promise(r=>setTimeout(r,20))},

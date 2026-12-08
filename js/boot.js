@@ -1,7 +1,7 @@
 'use strict';
-$('#b-new').onclick = async () => { if (V.coll === 'cheese') { Cheese.newRecipe(); return; } if (V.coll === 'library') { Library.addBooks(); return; } if (dirty && !(await confirmBox('<h3>Discard your changes?</h3>', 'Discard', true))) return; if (V.coll === 'notes') newNote(); else newRecipe(); };
-$('#b-salt').onclick = () => { V.fromSearch = false; V.salt.tab = TABIDS.has(V.coll) && V.coll !== 'notes' && V.coll !== 'library' ? V.coll : 'sausage'; go('salt'); };
-$('#b-fat').onclick = () => { V.fromSearch = false; V.fat.tab = TABIDS.has(V.coll) && V.coll !== 'notes' && V.coll !== 'library' ? V.coll : 'all'; go('fat'); };
+$('#b-new').onclick = async () => { if (V.coll === 'cheese') { Cheese.newRecipe(); return; } if (V.coll === 'library') { Library.addBooks(); return; } if (V.coll === 'parties') { Parties.newEvent(); return; } if (dirty && !(await confirmBox('<h3>Discard your changes?</h3>', 'Discard', true))) return; if (V.coll === 'notes') newNote(); else newRecipe(); };
+$('#b-salt').onclick = () => { V.fromSearch = false; V.salt.tab = TABIDS.has(V.coll) && V.coll !== 'notes' && V.coll !== 'library' && V.coll !== 'parties' ? V.coll : 'sausage'; go('salt'); };
+$('#b-fat').onclick = () => { V.fromSearch = false; V.fat.tab = TABIDS.has(V.coll) && V.coll !== 'notes' && V.coll !== 'library' && V.coll !== 'parties' ? V.coll : 'all'; go('fat'); };
 $('#b-ranges').onclick = () => go('ranges');
 $('#b-search').onclick = () => { V.fromSearch = false; go('search'); };
 $('#b-refs').onclick = () => go('refs');

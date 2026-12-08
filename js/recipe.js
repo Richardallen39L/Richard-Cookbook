@@ -37,6 +37,7 @@ function renderRecipe() {
   const r = sc.sub ? subRecipe(r0) : r0, names = scalable(r), subP = canSub(r0) ? subParts(r0) : null;
   const ingSel = r.ingredients.find(i => i.name === sc.ing), run = curRun(r0.id), savedView = !!(run && run.finished);
   m.innerHTML = `
+  ${V.returnParty ? '<p class="noprint"><button class="btn small" id="back-party">← Back to the dinner party</button> <span class="help">Scaled for the table.</span></p>' : ''}
   <div class="rhead">
     <h1>${esc(r.name)}</h1>${Library.bookLine(r0)}
     <div class="rtop">
@@ -90,6 +91,7 @@ function renderRecipe() {
   $('#sum-more').onclick = () => { const bar = $('#sumbar'), was = bar.classList.contains('compact'); bar.classList.toggle('compact', !was); $('#sum-more').textContent = was ? 'Details ▴' : 'Details ▾'; try { localStorage.setItem('rc:sum', was ? '1' : '0'); } catch (e) {} };
   $('#a-fav').onclick = async () => { const d = clone(r0); d.favorite = !d.favorite; await saveRecipe(r.id, d); };
   $('#a-edit').onclick = () => { V.edit = true; V.draft = clone(r0); dirty = false; renderRecipe(); };
+  if ($('#back-party')) $('#back-party').onclick = () => setColl('parties');
   $('#a-dup').onclick = () => { const d = clone(r0); const taken = new Set(allRecipes().map(x => String(x.name).toLowerCase())); let nn = r.name + ' (copy)', k = 2; while (taken.has(nn.toLowerCase())) nn = r.name + ' (copy ' + (k++) + ')'; d.name = nn; d.id = 0; d.favorite = false; delete d.versions; V.page = 'new'; V.draft = d; dirty = true; render(); };
   addBackBar();
   $('#a-print').onclick = () => window.print();
@@ -320,7 +322,7 @@ function renderEditor() {
   <div class="card"><div class="form-grid">
     <label class="f">Name<input id="e-name" value="${esc(d.name)}" placeholder="e.g. Cumberland"></label>
     <label class="f">Category<select id="e-cat">${catOpts}</select><input id="e-cat-new" placeholder="New category name" hidden style="margin-top:6px"></label>
-    <label class="f">Tab<select id="e-coll">${COLLS.filter(c => c[0] !== 'notes' && c[0] !== 'cheese' && c[0] !== 'library').map(c => `<option value="${c[0]}" ${(d.collection || 'sausage') === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></label>
+    <label class="f">Tab<select id="e-coll">${COLLS.filter(c => c[0] !== 'notes' && c[0] !== 'cheese' && c[0] !== 'library' && c[0] !== 'parties').map(c => `<option value="${c[0]}" ${(d.collection || 'sausage') === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></label>
     <label class="f">Source file (attach one, or type a file name; Open file finds it in your Drive)<input id="e-src" value="${esc(d.source || '')}" placeholder="none yet"></label>
     <div class="row-inline" style="margin:-4px 0 8px"><button class="btn small" id="e-srcpick" type="button">Attach file…</button><button class="btn small" id="e-srcclr" type="button">Clear</button><input type="file" id="e-srcfile" hidden></div>
     <div class="row-inline bookpick"><label class="f" style="flex:1;min-width:220px">Book (from your Library)<select id="e-book"></select></label><label class="f" style="width:120px">Page<input id="e-page" value="${esc(d.page || '')}" placeholder="e.g. 112"></label></div>

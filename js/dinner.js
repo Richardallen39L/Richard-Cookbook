@@ -162,7 +162,7 @@ const DP = (function () {
     pr.remove(); await load(); render();
     await modal('<h3>Dinner-party data</h3><p>Filled in ' + n + ' recipe' + (n === 1 ? '' : 's') + (na ? ' (' + na + ' marked as not a dinner-party dish)' : '') + (q.length ? '; ' + q.length + ' not done (stopped)' : '') + (bad ? '; ' + bad + ' failed' : '') + '.</p>' +
       (fails.length ? '<details><summary>Failures</summary><ul>' + fails.slice(0, 20).map(f => '<li>' + esc(f) + '</li>').join('') + '</ul></details>' : '') +
-      '<p class="help">Tokens in/out: ' + tin + ' / ' + tout + '. Use the filter “🍽 Party data missing or not checked” to work through them.</p>', [{ label: 'OK', cls: 'primary', value: true }]);
+      '<p class="help">Tokens in/out: ' + tin + ' / ' + tout + '. Use the filters “🍽 Party data not checked” and “🍽 Party data missing” to work through them.</p>', [{ label: 'OK', cls: 'primary', value: true }]);
   }
 
   /* ---------- Settings > Kitchen ---------- */
