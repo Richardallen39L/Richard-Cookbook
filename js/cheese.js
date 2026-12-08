@@ -196,7 +196,8 @@ on('click',e=>{const t=e.target,k=t.dataset&&t.dataset.k;if(k&&D[k]){cur=k;local
  const a=t.dataset&&t.dataset.act;if(!a||!s.draft)return;const d=s.draft,i=+t.dataset.i,st=d.steps;
  if(a==='add'){st.splice(i+1,0,{t:'',m:null,temp:null,ph:null,a:'H',par:false});if(i<d.act)d.act++}
  else if(a==='del'){st.splice(i,1);if(i<d.act)d.act--}else if(a==='up'&&i>0)[st[i-1],st[i]]=[st[i],st[i-1]];else if(a==='down'&&i<st.length-1)[st[i+1],st[i]]=[st[i],st[i+1]];
- else if(a==='iadd')d.ing.push([null,'tsp','']);else if(a==='idel')d.ing.splice(i,1);else if(a==='iup'&&i>0)[d.ing[i-1],d.ing[i]]=[d.ing[i],d.ing[i-1]];else if(a==='idown'&&i<d.ing.length-1)[d.ing[i+1],d.ing[i]]=[d.ing[i],d.ing[i+1]];else if(a==='subopen')(s.subOpen=s.subOpen||{})[i]=true;else if(a==='agadd'){(d.age=d.age||[]).push({t:'',d:null,temp:null,ph:''})}else if(a==='aiok')delete st[i].ai;else if(a==='agaiok')delete d.age[i].ai;else if(a==='agdel')d.age.splice(i,1);render()});
+ else if(a==='iadd')d.ing.push([null,'tsp','']);else if(a==='idel')d.ing.splice(i,1);else if(a==='iup'&&i>0)[d.ing[i-1],d.ing[i]]=[d.ing[i],d.ing[i-1]];else if(a==='idown'&&i<d.ing.length-1)[d.ing[i+1],d.ing[i]]=[d.ing[i],d.ing[i+1]];else if(a==='subopen')(s.subOpen=s.subOpen||{})[i]=true;else if(a==='agadd'){(d.age=d.age||[]).push({t:'',d:null,temp:null,ph:''})}else if(a==='aiok')delete st[i].ai;else if(a==='agaiok')delete d.age[i].ai;else if(a==='agdel')d.age.splice(i,1);render();
+ if(['up','down','iup','idown'].includes(a)){const L=a[0]==='i'?d.ing.length:st.length,j=Math.max(0,Math.min(L-1,i+(/up$/.test(a)?-1:1))),fb=document.querySelector('.cb [data-act="'+a+'"][data-i="'+j+'"]');if(fb)fb.focus({preventScroll:false})}});   // 5.9.0: the focus follows the moved line
 on('change',e=>{const t=e.target,s=P[cur],d=s&&s.draft;if(!d)return;const i=+t.dataset.i;
  if(t.dataset.nm!==undefined){d.name=t.value;return}
  if(t.dataset.brk!==undefined){d.act=+t.dataset.brk+1;return render()}

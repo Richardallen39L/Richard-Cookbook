@@ -30,7 +30,7 @@ const SR = () => S.recipes.filter(r => collOf(r) === 'sausage');
 const scaleState = {};      // per-recipe scaling, kept in memory only
 let dirty = false;
 
-const VERSION = '5.8.2';
+const VERSION = '5.9.0';
 const CFG=window.RECIPE_CFG||{clientId:''};
 const dev=(location.hash.match(/dev=(\w+)/)||[])[1]||'main';
 const SimDrive={async _w(){if(localStorage.getItem('sim:offline'))throw new Error('offline');await new Promise(r=>setTimeout(r,20))},
@@ -276,6 +276,7 @@ function normRecipe(r) {
   if (r.collection !== 'sausage') r.salt_class = 'none';
   r.cure_method = ['mixed', 'dry', 'brine'].includes(r.cure_method) ? r.cure_method : '';
   if (r.ai_fill && typeof r.ai_fill === 'object') { const a = {}; ['method', 'category'].forEach(k => { if (r.ai_fill[k]) a[k] = r.ai_fill[k]; }); r.ai_fill = Object.keys(a).length ? a : undefined; } else delete r.ai_fill;
+  if (typeof DP !== 'undefined') { const dp = DP.clean(r.dp); if (dp) r.dp = dp; else delete r.dp; }
   r.book = String(r.book || '').trim(); r.page = String(r.page || '').trim(); r.book_title = r.book ? String(r.book_title || '').trim() : '';
   r.ref = r.ref || ''; r.notes = r.notes || ''; r.method = r.method || ''; r.favorite = !!r.favorite;
   { const cp = r.cure_plan || {}; r.cure_plan = { weigh: String(cp.weigh || '').trim(), turn: String(cp.turn || '').trim(), ready: String(cp.ready || '').trim() }; }

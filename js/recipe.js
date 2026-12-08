@@ -79,6 +79,7 @@ function renderRecipe() {
   <div class="card" id="method-card"><h2>Method ${r.ai_fill && r.ai_fill.method ? AIF.mark(r.ai_fill.method) + ' <span class="muted" style="text-transform:none;font-weight:400">filled in by the AI, not yet checked</span>' : ''}</h2><div class="rich">${run ? '' : '<ol class="s0" start="0"><li><b>Step 0: Mise en place.</b> Weigh out every ingredient and have it ready (see the ingredients above).</li></ol>'}${steps(r.method, run)}</div></div>
   <div id="saus-wrap">${sausCardHTML(r0, run)}</div>
   ${r.notes.trim() ? `<div class="card"><h2>Notes</h2><div class="rich">${rich(r.notes)}</div></div>` : ''}
+  ${DP.viewHtml(r0)}
   ${makeCardHTML(r0, run)}
   <div class="card noprint"><h2>Source file</h2><div class="filebar">${r.source ? `<code>${esc(linkName(r.source))}</code><button class="btn small" id="a-src">Open file</button><button class="btn small" id="a-srcf">Show in folder</button><button class="btn small" id="a-srcn">Replace…</button>` : `<span class="muted">No source file yet.</span><button class="btn small" id="a-srcn">Attach file…</button>`}<input type="file" id="a-srcpick" hidden></div></div>
   <p class="muted noprint" style="font-size:calc(12px*var(--ts,1))">Last saved ${esc(r.updated_at)}</p>`;
@@ -357,6 +358,7 @@ function renderEditor() {
   <div class="card"><h2>Method (one step per line) <span id="e-method-ai">${d.ai_fill && d.ai_fill.method ? AIF.mark(d.ai_fill.method, ' Click to confirm.') : ''}</span></h2><textarea id="e-method" rows="6">${esc(d.method)}</textarea></div>
   <div class="card"><h2>Notes</h2><textarea id="e-notes" rows="5">${esc(d.notes)}</textarea>
     <p class="help">Blank line = new paragraph. Start a line with “- ” for a bullet list. Put text between two lines of three backticks for a fixed-width block.</p></div>
+  ${DP.editorHtml(d)}
   <p><button class="btn primary" id="e-save2">Save</button> <button class="btn" id="e-cancel2">Cancel</button></p>`;
   drawRows(); refreshRef(); if (isNew) bindImport();
   const mark = () => { dirty = true; };
@@ -375,7 +377,7 @@ function renderEditor() {
   $('#e-method').oninput = e => { d.method = e.target.value; mark(); if (d.ai_fill && d.ai_fill.method) { delete d.ai_fill.method; $('#e-method-ai').innerHTML = ''; } paintGaps(); };
   $('#e-method-ai').onclick = () => { if (d.ai_fill) delete d.ai_fill.method; $('#e-method-ai').innerHTML = ''; mark(); };
   if ($('#e-curem')) $('#e-curem').onchange = e => { d.cure_method = e.target.value; mark(); paintGaps(); };
-  paintGaps();
+  paintGaps(); DP.bindEditor(d, mark);
   $('#e-notes').oninput = e => { d.notes = e.target.value; mark(); };
   $('#e-cured').onchange = e => { d.cured = e.target.checked; $('#e-plan-w').hidden = !d.cured; mark(); };
   [['weigh', '#e-pl-weigh'], ['ready', '#e-pl-ready']].forEach(([k, sel]) => { $(sel).oninput = e => { d.cure_plan = d.cure_plan || {}; d.cure_plan[k] = e.target.value; mark(); }; });
@@ -448,17 +450,23 @@ function drawRows() {
     const am = e.target.closest('.aimk'); if (am) { delete d.ingredients[+am.closest('tr').dataset.n].ai; dirty = true; drawRows(); return; }
     const b = e.target.closest('button[data-act]'); if (!b) return;
     const n = +b.closest('tr').dataset.n, a = b.dataset.act; dirty = true;
-    if (a === 'up' || a === 'down') V.mv = d.ingredients[n];   // the line stays selected while it moves
+    V.mv = (a === 'up' || a === 'down') ? d.ingredients[n] : null;   // the line stays highlighted while it moves
     if (a === 'del') d.ingredients.splice(n, 1);
     if (a === 'up' && n > 0) [d.ingredients[n - 1], d.ingredients[n]] = [d.ingredients[n], d.ingredients[n - 1]];
     if (a === 'down' && n < d.ingredients.length - 1) [d.ingredients[n + 1], d.ingredients[n]] = [d.ingredients[n], d.ingredients[n + 1]];
     drawRows(); refreshRef();
-    if (a === 'up' || a === 'down') { const sb = $('#mv-bar [data-mv="' + a + '"]'); if (sb && !sb.disabled) sb.focus({ preventScroll: true }); const tr = $('#e-rows tr.mvsel'); if (tr && tr.scrollIntoView) tr.scrollIntoView({ block: 'nearest' }); }
+    if (a === 'up' || a === 'down') { const tr = $('#e-rows tr.mvsel'); if (tr) { const fb = $('button[data-act="' + a + '"]', tr); if (fb) fb.focus({ preventScroll: true }); if (tr.scrollIntoView) tr.scrollIntoView({ block: 'nearest' }); } }   // 5.9.0: keep clicking the same arrow
   };
   unkNote(); mvBar();
 }
-/* A move bar that stays put (sticky) while the selected line moves, so Up / Down can be clicked repeatedly without chasing the line. */
+/* 5.9.0: no move bar. The moved line stays highlighted and keeps the focus on the arrow you clicked, so you click it again
+   (or press Enter / Space, or Alt+Up / Alt+Down) until the line is where you want it. */
 function mvBar() {
+  const d = V.draft, tb = $('#e-rows'); if (!d || !tb) return;
+  const ix = V.mv ? d.ingredients.indexOf(V.mv) : -1;
+  Array.from(tb.rows).forEach((tr, k) => tr.classList.toggle('mvsel', k === ix)); if (ix < 0) V.mv = null;
+}
+function mvBarOld() {
   const d = V.draft, tb = $('#e-rows'); if (!d || !tb) return;
   let bar = $('#mv-bar'); const ix = V.mv ? d.ingredients.indexOf(V.mv) : -1;
   if (ix < 0) { V.mv = null; if (bar) bar.remove(); return; }
@@ -481,7 +489,7 @@ function mvBar() {
 }
 document.addEventListener('keydown', e => {   // Alt+Up / Alt+Down move the selected line
   if (!V.mv || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
-  const b = $('#mv-bar [data-mv="' + (e.key === 'ArrowUp' ? 'up' : 'down') + '"]'); if (b && !b.disabled) { e.preventDefault(); b.click(); }
+  const b = $('#e-rows tr.mvsel button[data-act="' + (e.key === 'ArrowUp' ? 'up' : 'down') + '"]'); if (b) { e.preventDefault(); b.click(); }
 });
 /* the gaps line in the editor (5.8.0): what is missing, the AI fill-in button, and any curing agent over its limit */
 function paintGaps() {
@@ -490,9 +498,16 @@ function paintGaps() {
   let h = '';
   if (cc.problems.length) h += cc.problems.map(p => '<p class="sigwarn"><b>⚠ ' + esc(p) + '</b></p>').join('');
   else if (cc.limits) h += '<p class="help">Cure limits: Cure #1/#2 up to ' + fmtNum(cc.limits.cure, 2) + ' g, saltpetre up to ' + fmtNum(cc.limits.kno3, 2) + ' g (for ' + fmtNum(cc.limits.base) + ' g ' + (cc.limits.per.includes('meat') ? 'meat' : 'water') + '). Now: ' + fmtNum(cc.limits.cureNow, 2) + ' g and ' + fmtNum(cc.limits.kno3Now, 2) + ' g.</p>';
+  const nai = d.ingredients.filter(i => i.ai).length;
+  if (nai) h += '<p class="row-inline"><span>✦ ' + plural(nai, 'ingredient amount') + ' filled in by the AI and not yet checked.</span><button class="btn small" id="ai-accept" type="button">✓ Accept all AI amounts</button></p>';
   if (gaps.length) h += '<p class="row-inline"><span><b>Gaps:</b> ' + esc(gaps.map(g => g.t).join(', ')) + '.</span>' + (key ? '<button class="btn small" id="ai-fill" type="button">✦ AI fill in…</button>' : '<span class="help">(an API key in Settings lets the AI fill these in)</span>') + '</p>';
   box.innerHTML = h; box.hidden = !h;
   const b = $('#ai-fill'); if (b) b.onclick = () => AIF.go(() => AIF.fillRecipe(d), () => { renderEditor(); });
+  const ac = $('#ai-accept'); if (ac) ac.onclick = () => {   // the ✦ goes; the note keeps a record that the amount came from the AI
+    const on = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    d.ingredients.forEach(i => { if (!i.ai) return; i.note = (i.note ? i.note + '; ' : '') + 'AI amount, accepted ' + on; delete i.ai; });
+    dirty = true; drawRows(); paintGaps(); toast('Accepted. Each line\u2019s note says the amount came from the AI. Save to keep it.');
+  };
 }
 function unkNote() {
   const tb = $('#e-rows'); if (!tb || !V.draft) return;

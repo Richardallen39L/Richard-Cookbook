@@ -333,6 +333,9 @@ body.ps .cb #sheet{display:block}}
 #lb-find a.lbhit:hover,#lb-find a.lbhit.sel{background:var(--accent-soft);border-color:var(--accent)}
 #lb-find a.lbhit img,#lb-find .lbnoimg{width:34px;height:46px;object-fit:cover;border-radius:3px;flex:none;background:var(--grey-bg)}
 #lb-find .why{color:var(--muted)}
+/* Dinner-party data (5.9.0) */
+details.dpcard>summary{cursor:pointer;list-style:none}details.dpcard>summary::-webkit-details-marker{display:none}details.dpcard>summary::before{content:'▸ ';color:var(--muted)}details.dpcard[open]>summary::before{content:'▾ '}
+.dpcourses{margin:8px 0}.dpgrid{margin-top:6px}
 /* AI fill-in (5.8.0) */
 .aimk{color:#ffd166;font-weight:700;cursor:pointer;margin-right:4px}.card.aigaps{border-top-color:#ffd166}
 @media print{.aimk{color:#000}}
@@ -373,6 +376,7 @@ body.ps .cb #sheet{display:block}}
       <button class="mi" id="b-ranges" title="Salt ranges">Salt ranges</button>
       <button class="mi" id="b-refs">Reference tables</button>
       <button class="mi" id="mi-where" title="Which of my cookbooks should I look in?">Where do I look…</button>
+      <button class="mi" id="mi-dp" title="Have the AI add dinner-party planning data to every recipe">Dinner-party data for all recipes…</button>
       <button class="mi" data-settings="meas">Conversions</button>
       <button class="mi" data-settings="unk">Unrecognised ingredients</button></div></div>
     <div class="menu" data-menu="settings"><button class="mbtn" aria-haspopup="true">Settings</button><div class="mpanel" hidden>
@@ -382,6 +386,7 @@ body.ps .cb #sheet{display:block}}
       <button class="mi" data-settings="flags">Ingredient flags</button>
       <button class="mi" data-settings="data">Drive and data</button>
       <button class="mi" data-settings="ai">AI and Library</button>
+      <button class="mi" data-settings="kitchen">Kitchen</button>
       <button class="mi sep" id="mi-cheese-import">Bring in Cheese Book data</button></div></div>
     <div class="menu" data-menu="help"><button class="mbtn" aria-haspopup="true">Help</button><div class="mpanel" hidden>
       <button class="mi" id="mi-about">About Richard Cookbook</button></div></div>
@@ -425,6 +430,7 @@ body.ps .cb #sheet{display:block}}
 <script src="js/library.js"></script>
 <script src="js/airead.js"></script>
 <script src="js/aifill.js"></script>
+<script src="js/dinner.js"></script>
 <script src="js/menus.js"></script>
 <script src="js/tips.js"></script>
 <script src="js/boot.js"></script>
