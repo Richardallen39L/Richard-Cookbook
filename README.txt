@@ -1,9 +1,14 @@
-Richard Cookbook 5.3.1  (shell and UI kit)
+Richard Cookbook 5.4.0  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.4.0: the Library tab (js/library.js): your cookbook library with cover thumbnails, search, edit, and Add books by photo
+  (the AI reads each cover, you confirm each one; duplicate photos and duplicate books are rejected).
+  Files are in Drive under Recipe Book Data / library (books.json, seen.json, cover-*.txt). They are not part of the normal sync.
+  Settings > AI and Library holds the API key (kept on this device only) and a Test button.
+  Library > Import library file brings in the file made on the laptop with rc_library_add.py --export.
   5.3.0: cheese recipes are ordinary records in the shared recipe list (so Search and backups include them); hover tips on buttons.
   5.2.0: the Cheese tab is part of the app (js/cheese.js): one Google sign-in, one Drive folder tree, one sync.
   Cheese data lives in Recipe Book Data/cheese, cheesenotes and cheesemakes (plus cheese-run.json).

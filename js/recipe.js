@@ -319,7 +319,7 @@ function renderEditor() {
   <div class="card"><div class="form-grid">
     <label class="f">Name<input id="e-name" value="${esc(d.name)}" placeholder="e.g. Cumberland"></label>
     <label class="f">Category<select id="e-cat">${catOpts}</select><input id="e-cat-new" placeholder="New category name" hidden style="margin-top:6px"></label>
-    <label class="f">Tab<select id="e-coll">${COLLS.filter(c => c[0] !== 'notes' && c[0] !== 'cheese').map(c => `<option value="${c[0]}" ${(d.collection || 'sausage') === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></label>
+    <label class="f">Tab<select id="e-coll">${COLLS.filter(c => c[0] !== 'notes' && c[0] !== 'cheese' && c[0] !== 'library').map(c => `<option value="${c[0]}" ${(d.collection || 'sausage') === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></label>
     <label class="f">Source file (attach one, or type a file name; Open file finds it in your Drive)<input id="e-src" value="${esc(d.source || '')}" placeholder="none yet"></label>
     <div class="row-inline" style="margin:-4px 0 8px"><button class="btn small" id="e-srcpick" type="button">Attach file…</button><button class="btn small" id="e-srcclr" type="button">Clear</button><input type="file" id="e-srcfile" hidden></div>
     ${sa ? `<label class="f">Salt rule<select id="e-class">

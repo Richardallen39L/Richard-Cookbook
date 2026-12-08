@@ -16,7 +16,7 @@ let COLLS = [], TABIDS = new Set(), COLL_NAME = {};
 const tabList = () => (S && S.settings && Array.isArray(S.settings.tabs) && S.settings.tabs.length ? S.settings.tabs : DEFAULT_TABS);
 function refreshTabs() {
   const t = tabList();
-  COLLS = t.map(x => [x.id, (x.emoji ? x.emoji + ' ' : '') + x.label]).concat([['cheese', '🧀 Cheese'], ['notes', '📝 Notes']]);
+  COLLS = t.map(x => [x.id, (x.emoji ? x.emoji + ' ' : '') + x.label]).concat([['cheese', '🧀 Cheese'], ['library', '📚 Library'], ['notes', '📝 Notes']]);
   TABIDS = new Set(COLLS.map(x => x[0])); COLL_NAME = {}; t.forEach(x => COLL_NAME[x.id] = x.label);
   if (!TABIDS.has(V.coll)) V.coll = COLLS[0][0];
 }
@@ -30,7 +30,7 @@ const SR = () => S.recipes.filter(r => collOf(r) === 'sausage');
 const scaleState = {};      // per-recipe scaling, kept in memory only
 let dirty = false;
 
-const VERSION = '5.3.1';
+const VERSION = '5.4.0';
 const CFG=window.RECIPE_CFG||{clientId:''};
 const dev=(location.hash.match(/dev=(\w+)/)||[])[1]||'main';
 const SimDrive={async _w(){if(localStorage.getItem('sim:offline'))throw new Error('offline');await new Promise(r=>setTimeout(r,20))},
@@ -38,10 +38,14 @@ const SimDrive={async _w(){if(localStorage.getItem('sim:offline'))throw new Erro
  async get(p){await this._w();return JSON.parse(localStorage.getItem('sim:f:'+p)).t},
  async put(p,t){await this._w();const m=Date.now();localStorage.setItem('sim:f:'+p,JSON.stringify({t,m}));return m},
  async del(p){await this._w();localStorage.removeItem('sim:f:'+p)},
+ async libList(){await this._w();return Object.keys(localStorage).filter(k=>k.startsWith('sim:lib:')).map(k=>({name:k.slice(8),modified:0}))},
+ async libGet(n){await this._w();const v=localStorage.getItem('sim:lib:'+n);if(v==null)throw new Error('no such file '+n);return v},
+ async libPut(n,t){await this._w();localStorage.setItem('sim:lib:'+n,t)},
+ async libDel(n){await this._w();localStorage.removeItem('sim:lib:'+n)},
  async legacyList(){await this._w();return Object.keys(localStorage).filter(k=>k.startsWith('sim:l:')).map(k=>({path:k.slice(6),id:k.slice(6),m:0}))},
  async legacyGet(id){await this._w();return localStorage.getItem('sim:l:'+id)}};
 const GoogleDrive=(()=>{const SC='https://www.googleapis.com/auth/drive.file',API='https://www.googleapis.com/drive/v3',UP='https://www.googleapis.com/upload/drive/v3',ROOT='Recipe Book Data',SUB=['recipes','notes','reference','makes','cheese','cheesenotes','cheesemakes'];
- let tok=null,exp=0,tc=null,ids=null,pend=null,ready=null,fid={};
+ let tok=null,exp=0,tc=null,ids=null,pend=null,ready=null,fid={};let lfd=null,lfid={},llisted=false;
  let tokR=null,expR=0,tcR=null,pendR=null,ffid=null;const SCR='https://www.googleapis.com/auth/drive.readonly';
  async function tokenR(){if(tokR&&Date.now()<expR)return tokR;if(pendR)return pendR.p;await load();
   if(!tcR)tcR=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SCR,callback:r=>{if(!pendR)return;if(r.error)pendR.rej(err('auth',r.error));else{tokR=r.access_token;expR=Date.now()+(r.expires_in-60)*1000;pendR.res(tokR)}},error_callback:e=>{if(pendR)pendR.rej(err('auth',(e&&e.type)||'sign-in failed'))}});
@@ -150,6 +154,14 @@ const GoogleDrive=(()=>{const SC='https://www.googleapis.com/auth/drive.file',AP
    if(!L.length)throw err('http','That file was not found in your Google Drive ('+base+')');
    const out={link:L[0].webViewLink,parent:(L[0].parents||[])[0]||'',id:L[0].id};cache[rel]=out;try{localStorage.setItem('rc2:lk',JSON.stringify(cache))}catch(e){}return out},
   async putRoot(p,t){const m=await folders();if(!fid[p]){const r=await jq(`${API}/files?q=${enc("name='"+p+"' and '"+m['']+"' in parents and trashed=false")}&fields=files(id)&pageSize=5`);if(r.files.length)fid[p]=r.files[0].id}return this.put(p,t)},
+  async libFolder(){if(lfd)return lfd;const m=await folders();const F="mimeType='application/vnd.google-apps.folder'";const r=await jq(`${API}/files?q=${enc("name='library' and '"+m['']+"' in parents and "+F+" and trashed=false")}&fields=files(id)&pageSize=5`);lfd=r.files.length?r.files[0].id:await mk('library',m['']);return lfd},
+  async libList(){const f=await this.libFolder(),out=[];let pt='';lfid={};do{const r=await jq(`${API}/files?q=${enc("'"+f+"' in parents and trashed=false")}&fields=nextPageToken,files(id,name,modifiedTime)&pageSize=1000&orderBy=modifiedTime${pt?'&pageToken='+pt:''}`);for(const x of r.files){lfid[x.name]=x.id;out.push({name:x.name,modified:Date.parse(x.modifiedTime)})}pt=r.nextPageToken||''}while(pt);llisted=true;return out},
+  async libGet(n){if(!llisted)await this.libList();if(!lfid[n])throw err('http','no such library file '+n,404);return (await api(`${API}/files/${lfid[n]}?alt=media`)).text()},
+  async libPut(n,t,retry){if(!llisted)await this.libList();const f=await this.libFolder(),mime=n.endsWith('.json')?'application/json':'text/plain';
+   if(lfid[n]){try{await api(`${UP}/files/${lfid[n]}?uploadType=media&fields=id`,{method:'PATCH',headers:{'Content-Type':mime+'; charset=UTF-8'},body:t});return}catch(e){if(e.status===404&&!retry){delete lfid[n];return this.libPut(n,t,1)}throw e}}
+   const b='lb'+Math.random().toString(36).slice(2),body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:n,parents:[f]})}\r\n--${b}\r\nContent-Type: ${mime}; charset=UTF-8\r\n\r\n${t}\r\n--${b}--`;
+   const r=await api(`${UP}/files?uploadType=multipart&fields=id`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});lfid[n]=(await r.json()).id},
+  async libDel(n){if(!llisted)await this.libList();if(!lfid[n])return;try{await api(`${API}/files/${lfid[n]}`,{method:'DELETE'})}catch(e){if(e.status!==404)throw e}delete lfid[n]},
   async get(p){if(!fid[p])throw err('http','no such file '+p,404);return (await api(`${API}/files/${fid[p]}?alt=media`)).text()},
   async put(p,t,retry){const m=await folders(),[dir,name]=split(p),mime=p.endsWith('.json')?'application/json':p.endsWith('.csv')?'text/csv':'text/html';
    if(fid[p]){try{const r=await api(`${UP}/files/${fid[p]}?uploadType=media&fields=modifiedTime`,{method:'PATCH',headers:{'Content-Type':mime+'; charset=UTF-8'},body:t});const mt=Date.parse((await r.json()).modifiedTime);note('updated '+p+' ('+t.length+' chars)');return mt}catch(e){note('FAILED update '+p+': '+(e.message||e).toString().slice(0,120));if(e.status===404&&!retry){delete fid[p];return this.put(p,t,1)}throw e}}

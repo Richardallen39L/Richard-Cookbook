@@ -54,7 +54,7 @@ function render() {
   if (V.page === 'recipe' && V.id) { const rr = recipeById(V.id); if (rr && rr.collection === 'cheese') { V.coll = 'cheese'; V.page = 'cheese'; Cheese.select(rr.name); } }
   if (V.coll === 'cheese' && V.page === 'recipe') V.page = 'cheese';
   $('#app').classList.toggle('cheese', V.page === 'cheese');
-  ({ cheese: renderCheese, recipe: renderRecipe, new: renderNew, refs: renderRefs, salt: renderSalt, ranges: renderRanges, settings: renderSettings, note: renderNote, search: renderSearch, fat: renderFat }[V.page] || renderRecipe)();
+  ({ cheese: renderCheese, recipe: renderRecipe, new: renderNew, refs: renderRefs, salt: renderSalt, ranges: renderRanges, settings: renderSettings, note: renderNote, library: () => Library.show(), search: renderSearch, fat: renderFat }[V.page] || renderRecipe)();
   navButtons();
 }
 
@@ -62,9 +62,9 @@ function render() {
 function renderTabs() {
   document.querySelector('header.top h1').innerHTML = 'Richard Cookbook <small class="hver">v' + VERSION + '</small>';
   document.title = 'Richard Cookbook v' + VERSION;
-  $('#tabs').innerHTML = COLLS.map(c => '<button class="btn tab ' + (V.coll === c[0] && ['recipe','new','note','plog','cheese'].includes(V.page) ? 'on' : '') + '" data-coll="' + c[0] + '">' + c[1] + '</button>').join('');
+  $('#tabs').innerHTML = COLLS.map(c => '<button class="btn tab ' + (V.coll === c[0] && ['recipe','new','note','plog','cheese','library'].includes(V.page) ? 'on' : '') + '" data-coll="' + c[0] + '">' + c[1] + '</button>').join('');
   $$('#tabs [data-coll]').forEach(b => b.onclick = () => setColl(b.dataset.coll));
-  $('#b-new').textContent = V.coll === 'notes' ? '＋ New note' : V.coll === 'cheese' ? '＋ New cheese' : '＋ New recipe';
+  $('#b-new').textContent = V.coll === 'notes' ? '＋ New note' : V.coll === 'cheese' ? '＋ New cheese' : V.coll === 'library' ? '＋ Add books' : '＋ New recipe';
   $('#b-search').style.fontWeight = V.page === 'search' ? '800' : '';
   $('#b-ranges').hidden = V.coll !== 'sausage';
   $('#b-salt').style.fontWeight = V.page === 'salt' ? '800' : ''; $('#b-fat').style.fontWeight = V.page === 'fat' ? '800' : '';
@@ -75,6 +75,7 @@ async function setColl(c) {
   $('#q').value = ''; $('#filter').value = 'all';
   try { localStorage.setItem('rc.coll', c); } catch (e) {}
   if (c === 'cheese') V.page = 'cheese';
+  else if (c === 'library') V.page = 'library';
   else if (c === 'notes') { V.page = 'note'; if (!S.notes.find(n => n.id === V.noteId)) V.noteId = (S.notes[0] || {}).id || null; }
   else {
     V.page = 'recipe'; let last = null; try { last = localStorage.getItem('rc.last.' + c); } catch (e) {}
@@ -101,6 +102,7 @@ function buildFilter(notes) {
 }
 function renderList() {
   if (V.coll === 'cheese') { $('#list').innerHTML = ''; $('#count').textContent = ''; return; }
+  if (V.coll === 'library') return Library.renderList();
   if (V.coll === 'notes') return renderNoteList();
   const q = $('#q').value.trim().toLowerCase(), f = buildFilter(false), isCat = f.startsWith('cat:'), cat = isCat ? f.slice(4) : '';
   const inColl = S.recipes.filter(r => collOf(r) === V.coll);
