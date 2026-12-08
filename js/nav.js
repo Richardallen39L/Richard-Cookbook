@@ -5,7 +5,7 @@ const recipeById = id => S.recipes.find(r => r.id === id);
 async function go(page, id) {
   tableSort.reset();
   if (dirty && !(await confirmBox('<h3>Discard your changes?</h3><p>You have edits that have not been saved.</p>', 'Discard', true))) return;
-  dirty = false; V.page = page; if (id !== undefined) V.id = id; V.edit = false; V.draft = null; V.returnTo = null;
+  dirty = false; if (!V._keepRet) V.returnRec = null; V._keepRet = false; V.page = page; if (id !== undefined) V.id = id; V.edit = false; V.draft = null; V.returnTo = null;
   if (page === 'recipe' && V.id) { const rr = recipeById(V.id); if (rr) V.coll = collOf(rr); }
   if (page === 'note' && V.coll !== 'notes') V.coll = 'notes';
   render();
@@ -77,7 +77,7 @@ function renderTabs() {
 }
 async function setColl(c) {
   if (dirty && !(await confirmBox('<h3>Discard your changes?</h3><p>You have edits that have not been saved.</p>', 'Discard', true))) return;
-  dirty = false; V.returnParty = null; V.coll = c; V.edit = false; V.draft = null; V.logEdit = null; V.fromSearch = false; V.returnTo = null;
+  dirty = false; V.returnParty = null; V.returnRec = null; V.coll = c; V.edit = false; V.draft = null; V.logEdit = null; V.fromSearch = false; V.returnTo = null;
   $('#q').value = ''; $('#filter').value = 'all';
   try { localStorage.setItem('rc.coll', c); } catch (e) {}
   if (c === 'cheese') V.page = 'cheese';

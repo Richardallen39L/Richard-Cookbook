@@ -39,6 +39,7 @@ function renderRecipe() {
   const bs = SUB.servesOf(r0);   // 5.17.1: servings as written (Dinner party card, else "Serves N" in the notes)
   m.innerHTML = `
   ${AIF.pending(r0).length ? '<div class="aibar noprint"><span>✦ Filled in by the AI and not yet checked: <b>' + esc(AIF.pending(r0).join(', ')) + '</b>.</span><button class="btn small" id="ai-acc-all">✦ Accept all</button><span class="help">or check them one by one under Edit</span></div>' : ''}
+  ${V.returnRec && V.returnRec.id !== r0.id ? '<p class="noprint"><button class="btn small" id="back-rec">← Back to ' + esc(V.returnRec.name) + '</button> <span class="help">Scaled to ' + esc(fmtNum(V.returnRec.b, 2)) + ' batch' + (Math.abs(V.returnRec.b - 1) < 1e-9 ? '' : 'es') + ' for it.</span></p>' : ''}
   ${V.returnParty ? '<p class="noprint"><button class="btn small" id="back-party">← Back to the dinner party</button> <span class="help">Scaled for the table.</span></p>' : ''}
   <div class="rhead">
     <div class="rtitle"><h1>${esc(r.name)}</h1>${r0.origin || r0.main ? '<div class="bookline">' + [r0.origin ? esc(r0.origin) + (r0.ai_fill && r0.ai_fill.origin ? ' ' + AIF.mark(r0.ai_fill.origin) : '') : '', r0.main ? esc(FB.mainName(r0.main)) + (r0.ai_fill && r0.ai_fill.main ? ' ' + AIF.mark(r0.ai_fill.main) : '') : ''].filter(Boolean).join(' · ') + '</div>' : ''}${Library.bookLine(r0)}</div>
@@ -94,6 +95,7 @@ function renderRecipe() {
   $('#sum-more').onclick = () => { const bar = $('#sumbar'), was = bar.classList.contains('compact'); bar.classList.toggle('compact', !was); $('#sum-more').textContent = was ? 'Details ▴' : 'Details ▾'; try { localStorage.setItem('rc:sum', was ? '1' : '0'); } catch (e) {} };
   $('#a-fav').onclick = async () => { const d = clone(r0); d.favorite = !d.favorite; await saveRecipe(r.id, d); };
   $('#a-edit').onclick = () => { V.edit = true; V.draft = clone(r0); dirty = false; renderRecipe(); };
+  if ($('#back-rec')) $('#back-rec').onclick = () => go('recipe', V.returnRec.id);
   if ($('#back-party')) $('#back-party').onclick = () => setColl('parties');
   if ($('#ai-acc-all')) $('#ai-acc-all').onclick = async () => {
     if (!(await confirmBox('<h3>Accept everything the AI filled in?</h3><p>' + esc(AIF.pending(r0).join(', ')) + '. The ✦ markers go; ingredient notes record that the amounts came from the AI.</p>', 'Accept all'))) return;
@@ -228,7 +230,7 @@ function drawAmounts(r) {
     if ((i.grp || '') !== last) { last = i.grp || ''; if (last) h += '<tr class="grp"><td colspan="' + ncol + '">' + esc(last) + '</td></tr>'; }
     if (SUB.isSub(i)) {   // 5.17.0: a recipe used as an ingredient: link, batches, and its ingredients on ▸
       const sr = recipeById(i.rec), b = SUB.batches(i, r, f), bt = fmtNum(b, 2) + ' batch' + (Math.abs(b - 1) < 1e-9 ? '' : 'es');
-      h += '<tr class="subrow">' + (run ? '<td class="tk"></td>' : '') + '<td>↳ ' + (sr ? '<a class="sublink" data-subopen="' + sr.id + '">' + esc(sr.name) + '</a> <button class="mvb" data-subx="' + ix + '" title="Show its ingredients">▸</button>' : esc(i.name) + ' <span class="sigwarn">recipe deleted</span>') + '</td><td class="num">' + esc(fmtNum(b, 2)) + '</td><td>batch' + (Math.abs(b - 1) < 1e-9 ? '' : 'es') + (i.follow ? ' <span class="muted">(follows servings)</span>' : '') + '</td>' + (sa ? '<td></td>' : '') + '<td>' + esc(i.note) + '</td></tr>';
+      h += '<tr class="subrow">' + (run ? '<td class="tk"></td>' : '') + '<td>↳ ' + (sr ? '<a class="sublink" data-subopen="' + sr.id + '" data-subix="' + ix + '">' + esc(sr.name) + '</a> <button class="mvb" data-subx="' + ix + '" title="Show its ingredients">▸</button>' : esc(i.name) + ' <span class="sigwarn">recipe deleted</span>') + '</td><td class="num">' + esc(fmtNum(b, 2)) + '</td><td>batch' + (Math.abs(b - 1) < 1e-9 ? '' : 'es') + (i.follow ? ' <span class="muted">(follows servings)</span>' : '') + '</td>' + (sa ? '<td></td>' : '') + '<td>' + esc(i.note) + '</td></tr>';
       if (sr) h += '<tr class="subx" data-subrow="' + ix + '" hidden><td colspan="' + ncol + '"><table class="subtab">' + SUB.expand(sr).ingredients.map(j => '<tr><td>' + esc(j.name) + '</td><td class="num">' + (j.amount == null ? '–' : esc(fmtNum(j.amount * b))) + '</td><td>' + esc(j.unit) + '</td><td class="muted">' + esc(j.note || '') + '</td></tr>').join('') + '</table></td></tr>';
       return;
     }
@@ -241,7 +243,11 @@ function drawAmounts(r) {
   $('#amounts').innerHTML = h;
   $('#amounts').onchange = e => { const c = e.target.closest('[data-ik]'); if (!c) return; tickIng(r, c.dataset.ik, c.checked); };
   drawMise(r);
-  $('#amounts').onclick = e => { const so = e.target.closest('[data-subopen]'); if (so) { go('recipe', +so.dataset.subopen); return; } const sx = e.target.closest('[data-subx]'); if (sx) { const row = $('#amounts [data-subrow="' + sx.dataset.subx + '"]'); if (row) { row.hidden = !row.hidden; sx.textContent = row.hidden ? '▸' : '▾'; } return; } const u = e.target.closest('.unk'); if (u) { addNormDialog(u.dataset.unk, () => renderRecipe()); return; } if (e.target.closest('.upfi')) showAdditives(r); };
+  $('#amounts').onclick = e => { const so = e.target.closest('[data-subopen]'); if (so) {   // 5.17.2: open the sub-recipe scaled to the batches shown here, with a way back
+      const sr = recipeById(+so.dataset.subopen), li = r.ingredients[+so.dataset.subix]; if (!sr) return;
+      const b = li ? SUB.batches(li, r, factorOf(r)) : 1, s = getScale(sr), ref = sr.ingredients.find(x => x.name === s.ing && x.amount > 0) || sr.ingredients.find(x => x.amount > 0);
+      if (ref) { s.mode = 'ing'; s.ing = ref.name; s.target = ref.amount * b; } else { s.mode = 'total'; s.total = calc(sr, 1).total * b; }
+      V.returnRec = { id: r.id, name: r.name, b }; V._keepRet = true; go('recipe', sr.id); return; } const sx = e.target.closest('[data-subx]'); if (sx) { const row = $('#amounts [data-subrow="' + sx.dataset.subx + '"]'); if (row) { row.hidden = !row.hidden; sx.textContent = row.hidden ? '▸' : '▾'; } return; } const u = e.target.closest('.unk'); if (u) { addNormDialog(u.dataset.unk, () => renderRecipe()); return; } if (e.target.closest('.upfi')) showAdditives(r); };
   if (sa) { drawSaltLine(r, f, c); drawChecks(r, c, base); } else drawSaltOther(r, f);
   drawFat(r, f);
   drawTotals(r, f);
