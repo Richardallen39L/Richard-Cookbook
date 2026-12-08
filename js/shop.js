@@ -38,12 +38,12 @@ const Shop = (function () {
       if (it.kind !== 'recipe') { missing.push(it.text); return; }
       const r = recipeById(it.rid); if (!r) return;
       const s = (r.dp && r.dp.serves) || saltAnalysis(r, 1).serves || null, f = s ? e.covers / s : 1;
-      r.ingredients.forEach(i => {
+      SUB.expand(r).ingredients.forEach(i => {
         const n = norm(i.name); if (!n || /^(water|cold water|ice water|boiling water)$/.test(n)) return;
         const [u, mul] = fam(i.unit), key = n + '|' + u;
         const L = lines[key] = lines[key] || { key, name: i.name.replace(/\s*\(.*?\)\s*/g, ' ').trim(), unit: u, q: 0, anyQ: false, for: [], day: 0, kind: i.kind, staple: STAPLE.test(n) };
         if (i.amount != null) { L.q += i.amount * mul * f; L.anyQ = true; }
-        if (!L.for.includes(r.name)) L.for.push(r.name);
+        const forName = i._from ? (recipeById(i._from) || {}).name + ' (for ' + r.name + ')' : r.name; if (!L.for.includes(forName)) L.for.push(forName);
         L.day = Math.max(L.day, dayOf[r.id] || 0);
       });
     }));

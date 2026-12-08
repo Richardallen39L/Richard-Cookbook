@@ -362,6 +362,8 @@ ul.faillist{max-height:40vh;overflow:auto;padding-left:18px}ul.faillist a{color:
 /* Star colours (5.12.1): AI yellow, favourites red */
 .aistar,.aimk{color:#ffd166}.favstar{color:#ff5c6c}.btn.primary .aistar{color:#7a5200}
 @media print{.aistar,.favstar{color:#000}}
+/* Recipes as ingredients (5.17.0) */
+.subname{font-weight:600}a.sublink{color:var(--blue);cursor:pointer;text-decoration:underline}tr.subx td{background:rgba(255,255,255,.03)}table.subtab{width:100%;font-size:.92em}table.subtab td{padding:2px 6px;border:0}
 /* Shopping list and review (5.16.0) */
 table.shop{width:100%;border-collapse:collapse}table.shop td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}table.shop td:first-child{width:28px}table.shop td.num{white-space:nowrap;width:90px;text-align:right}
 table.shop tr.ticked td{opacity:.5;text-decoration:line-through}.shsec{margin:14px 0 4px}details.shsec summary{cursor:pointer;color:var(--muted)}
@@ -473,6 +475,7 @@ details.dpcard>summary{cursor:pointer;list-style:none}details.dpcard>summary::-w
 <script src="js/airead.js"></script>
 <script src="js/aifill.js"></script>
 <script src="js/dinner.js"></script>
+<script src="js/subrec.js"></script>
 <script src="js/undo.js"></script>
 <script src="js/stars.js"></script>
 <script src="js/plan.js"></script>

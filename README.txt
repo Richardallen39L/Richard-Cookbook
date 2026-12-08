@@ -1,9 +1,12 @@
-Richard Cookbook 5.16.0  (shell and UI kit)
+Richard Cookbook 5.17.0  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.17.0: recipes as ingredients (js/subrec.js): in the editor, Add a recipe as an ingredient (in batches, scaling with the
+  dish, or Follow servings). The recipe page links to it and shows its ingredients on ▸; salt and fat checks, the shopping
+  list and the cooking plan (as its own task) include it. A recipe cannot include itself.
   5.16.0: shopping list and post-dinner review on each dinner party (js/shop.js): ingredients scaled and combined by section,
   what each is for and when to buy it, store-cupboard items to check, tick-off, print, and ✦ Where to buy the uncommon items
   (from your shops in Settings > Kitchen). After the dinner: how it went, each dish, what to change, leftovers; can update

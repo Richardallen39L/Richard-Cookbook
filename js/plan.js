@@ -44,15 +44,19 @@ const Plan = (function () {
     const dishes = [];
     e.courses.forEach(c => c.items.forEach(it => {
       if (it.kind !== 'recipe') { W.push('“' + it.text + '” is still to find, so it is not in the plan.'); return; }
-      const r = recipeById(it.rid); if (!r) return;
-      const p = r.dp || {}, serves = p.serves || saltAnalysis(r, 1).serves || null, f = serves ? e.covers / serves : 1;
+      const r0 = recipeById(it.rid); if (!r0) return;
+      const s0 = (r0.dp && r0.dp.serves) || saltAnalysis(r0, 1).serves || null, f0 = s0 ? e.covers / s0 : 1;
+      if (!s0) W.push('“' + r0.name + '”: servings unknown, planned as written.');
+      /* 5.17.0: the dish, then each recipe it uses (a sauce, a stock…), each its own task */
+      [{ r: r0, f: f0, sub: false }].concat(SUB.parts(r0, f0).map(x => ({ r: x.r, f: x.batches, sub: true, of: x.parent }))).forEach(({ r, f, sub, of }) => {
+      const p = r.dp || {};
       if (!r.dp) W.push('“' + r.name + '” has no dinner-party data: 1 hour of hands-on work, finished by the ready time, is assumed.');
-      if (!serves) W.push('“' + r.name + '”: servings unknown, planned as written.');
       const hands0 = p.hands_on != null ? p.hands_on : 60, total = p.total != null ? Math.max(p.total, hands0) : hands0;
       const hands = Math.max(5, hands0 * (f > 1 ? 1 + 0.5 * (f - 1) : 1)), prep = Math.round(hands * (1 + o.washPct / 100) / 5) * 5;
       const unatt = Math.max(0, total - hands0), hot = p.serve === 'hot' || p.serve === 'warm';
       const aheadOk = p.ahead_days > 0 && (p.fridge_days == null || p.fridge_days >= 1);
-      dishes.push({ r, c, f, prep, unatt, hot, last: p.last_min || 0, oven: p.oven_c || 0, rings: p.hob_rings || 0, finWhere: p.fin_where || '', finC: p.fin_c || 0, finMin: p.fin_min || p.last_min || 0, aheadMax: aheadOk ? Math.min(p.ahead_days, p.fridge_days != null ? p.fridge_days : p.ahead_days) : 0, serve: ST[c.id] });
+      dishes.push({ r, c, f, sub, of, prep, unatt, hot, last: p.last_min || 0, oven: p.oven_c || 0, rings: p.hob_rings || 0, finWhere: p.fin_where || '', finC: p.fin_c || 0, finMin: p.fin_min || p.last_min || 0, aheadMax: aheadOk ? Math.min(p.ahead_days, p.fridge_days != null ? p.fridge_days : p.ahead_days) : 0, serve: ST[c.id] });
+      });
     }));
 
     /* days before: the day before first, two days before if the day before has more than 4 hours of hands-on work */
@@ -92,7 +96,7 @@ const Plan = (function () {
         if (ok && d.unatt && d.rings) { const used = hob.filter(x => !(end <= x.s || cs >= x.e)).reduce((a, x) => a + x.rings, 0); if (used + d.rings > K.gas_rings + K.ind_rings) ok = false; else if (used + d.rings > K.gas_rings) d.induction = true; }
         if (!ok) continue;
         const ps = latestSlot(d.prep, Math.min(d.unatt ? cs : end, ready), start); if (ps == null) continue;   // prep is done before you are ready; only last-minute work comes later
-        takeHands(ps, ps + d.prep, 'Prepare ' + d.r.name + (d.f !== 1 ? ' (×' + (Math.round(d.f * 100) / 100) + ')' : ''), dur(d.prep) + ' including clearing down as you go');
+        takeHands(ps, ps + d.prep, 'Prepare ' + d.r.name + (d.f !== 1 ? ' (×' + (Math.round(d.f * 100) / 100) + ')' : '') + (d.sub ? ' for ' + d.of.name : ''), dur(d.prep) + ' including clearing down as you go');
         if (d.unatt) {
           const what = d.oven ? (where === 'combi' ? 'Combi oven' : 'Oven') + ' ' + d.oven + '°C' : d.rings ? 'Hob, ' + d.rings + ' ring' + (d.rings > 1 ? 's' : '') + (d.induction ? ' (induction needed)' : '') : 'Cook / rest / chill';
           day.push({ s: cs, e: end, t: what + ': ' + d.r.name, kind: 'cook', note: (cs > ps + d.prep + 10 ? 'prepared earlier; ' : '') + 'until ' + t2(end) });
@@ -131,7 +135,7 @@ const Plan = (function () {
     if (P.W.length) h += P.W.map(w => '<p class="sigwarn">⚠ ' + esc(w) + '</p>').join('');
     [3, 2, 1].forEach(k => { if (!P.before[k].length) return;
       h += '<h3>' + (k === 1 ? 'The day before' : k + ' days before') + ' <span class="muted">(' + dur(P.load[k]) + ' hands-on)</span></h3><ul class="planlist">' +
-        P.before[k].map(d => '<li>☐ <b>' + esc(d.r.name) + '</b>' + (d.f !== 1 ? ' ×' + (Math.round(d.f * 100) / 100) : '') + ': ' + dur(d.prep) + ' hands-on' + (d.unatt ? ', then ' + dur(d.unatt) + (d.oven ? ' in the oven at ' + d.oven + '°C' : d.rings ? ' on the hob' : ' unattended') : '') + '; chill. ' + (d.last ? '<span class="muted">On the day: ' + dur(d.last) + ' last-minute.</span>' : '') + '</li>').join('') + '</ul>'; });
+        P.before[k].map(d => '<li>☐ <b>' + esc(d.r.name) + '</b>' + (d.sub ? ' <span class="muted">for ' + esc(d.of.name) + '</span>' : '') + (d.f !== 1 ? ' ×' + (Math.round(d.f * 100) / 100) : '') + ': ' + dur(d.prep) + ' hands-on' + (d.unatt ? ', then ' + dur(d.unatt) + (d.oven ? ' in the oven at ' + d.oven + '°C' : d.rings ? ' on the hob' : ' unattended') : '') + '; chill. ' + (d.last ? '<span class="muted">On the day: ' + dur(d.last) + ' last-minute.</span>' : '') + '</li>').join('') + '</ul>'; });
     h += '<h3>On the day <span class="muted">(' + dur(P.handsDay) + ' hands-on, from ' + t2(P.start) + ')</span></h3><table class="plantab"><tbody>' +
       P.day.map(x => '<tr class="pk-' + x.kind + '"><td class="num">' + t2(x.s) + (x.e > x.s ? '–' + t2(x.e) : '') + '</td><td>' + (x.kind === 'cook' ? '♨ ' : x.kind === 'mark' ? '▸ ' : x.kind === 'break' ? '☕ ' : '☐ ') + esc(x.t) + (x.note ? ' <span class="muted">' + esc(x.note) + '</span>' : '') + '</td></tr>').join('') + '</tbody></table>' +
       '<p class="row-inline"><button class="btn small" id="plan-print">Print the plan</button><button class="btn small" id="plan-cal">Send to Google Calendar (Dinner parties)</button>' + (e.cal && e.cal.ids && e.cal.ids.length ? '<span class="help">Sent ' + esc(e.cal.at || '') + '; sending again replaces those events.</span>' : '') + '</p>' +

@@ -115,6 +115,7 @@ function ingFat(i) { if (i.fat_frac != null) return { fr: i.fat_frac, own: true,
 /* ---- ingredient names that the Ingredient norms list does not know: flagged with quotes and a ＋ so they can be added ---- */
 const SALTY_KINDS = new Set(['salt', 'cure', 'cure2', 'saltpetre', 'saltmix']);
 function unknownIng(i) {
+  if (i && i.rec != null) return false;
   const n = String(i.name || '').trim();
   if (!n || isSaltWord(n) || SALTY_KINDS.has(i.kind) || i.fat_frac != null || i.salt_frac != null) return false;
   return !(normRowFor(n, 'salt') || normRowFor(n, 'fat') || normRowFor(n, 'each'));
@@ -211,6 +212,7 @@ function wizardItems(d) {
   const items = [], by = {}, salty = i => isSaltWord(String(i.name || ''));
   const noWeight = i => i.amount != null && !isNaN(i.amount) && ingWeight(i, 1, salty(i)) == null;
   (d.ingredients || []).forEach(i => {
+    if (i.rec != null) return;   // a recipe used as an ingredient is not an ingredient to look up
     const name = String(i.name || '').trim(); if (!name) return;
     const key = plain(name).replace(/\s+/g, ' ').trim(), u = String(i.unit || '').trim().toLowerCase();
     const countLike = u === '' || ['piece', 'pieces', 'whole', 'item'].includes(u), line = [i.amount == null ? '' : i.amount, i.unit || '', name].filter(x => x !== '').join(' ');
@@ -324,7 +326,7 @@ function tabLimits(settingKey, tab, dLow, dHigh) {
 const otherTargets = tab => tabLimits('salt_targets_other', tab, 0.3, 1.5);
 const fatTargets = tab => tabLimits('fat_targets', tab, 3, 17.5);
 function saltAnalysis(r, f) {
-  f = f == null ? 1 : f;
+  f = f == null ? 1 : f; r = SUB.expand(r);
   let total = 0, salt = 0, fat = 0, counted = 0; const rows = [], missing = [], fatRows = [], fatAssumed = [];
   r.ingredients.forEach(i => {
     const sw = isSaltWord(i.name), g = ingWeight(i, f, sw);
@@ -438,7 +440,7 @@ function drawSaltLine(r, f, c) {
   el.innerHTML = '<span class="tot ' + cls + '"><b>Total Salt ' + fmtNum(p, 2) + '%</b></span> <span class="rng">- range for this type ' + t[0] + ' - ' + t[1] + '%</span>';
 }
 function calc(r, f) {
-  f = f == null ? 1 : f;
+  f = f == null ? 1 : f; r = SUB.expand(r);   // 5.17.0: recipes used as ingredients count too
   let meat = 0, total = 0, salt = 0, pure = 0, cureG = 0, cure2G = 0, nitrateG = 0; const unknown = [];
   for (const i of r.ingredients) {
     const g = gramsOf(i, f); if (g == null) continue;

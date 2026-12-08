@@ -215,6 +215,12 @@ function drawAmounts(r) {
   let h = '<table><thead><tr>' + (run ? '<th class="tk"></th>' : '') + '<th>Ingredient</th><th class="num">Amount</th><th>Unit</th>' + (sa ? '<th class="num">% of meat</th>' : '') + '<th>Note</th></tr></thead><tbody>', last = null;
   r.ingredients.forEach((i, ix) => {
     if ((i.grp || '') !== last) { last = i.grp || ''; if (last) h += '<tr class="grp"><td colspan="' + ncol + '">' + esc(last) + '</td></tr>'; }
+    if (SUB.isSub(i)) {   // 5.17.0: a recipe used as an ingredient: link, batches, and its ingredients on ▸
+      const sr = recipeById(i.rec), b = SUB.batches(i, r, f), bt = fmtNum(b, 2) + ' batch' + (Math.abs(b - 1) < 1e-9 ? '' : 'es');
+      h += '<tr class="subrow">' + (run ? '<td class="tk"></td>' : '') + '<td>↳ ' + (sr ? '<a class="sublink" data-subopen="' + sr.id + '">' + esc(sr.name) + '</a> <button class="mvb" data-subx="' + ix + '" title="Show its ingredients">▸</button>' : esc(i.name) + ' <span class="sigwarn">recipe deleted</span>') + '</td><td class="num">' + esc(fmtNum(b, 2)) + '</td><td>batch' + (Math.abs(b - 1) < 1e-9 ? '' : 'es') + (i.follow ? ' <span class="muted">(follows servings)</span>' : '') + '</td>' + (sa ? '<td></td>' : '') + '<td>' + esc(i.note) + '</td></tr>';
+      if (sr) h += '<tr class="subx" data-subrow="' + ix + '" hidden><td colspan="' + ncol + '"><table class="subtab">' + SUB.expand(sr).ingredients.map(j => '<tr><td>' + esc(j.name) + '</td><td class="num">' + (j.amount == null ? '–' : esc(fmtNum(j.amount * b))) + '</td><td>' + esc(j.unit) + '</td><td class="muted">' + esc(j.note || '') + '</td></tr>').join('') + '</table></td></tr>';
+      return;
+    }
     const g = gramsOf(i, f);
     const pct = g != null && c.meat > 0 && i.kind !== 'meat' ? fmtNum(g / c.meat * 100, 2) + '%' : '';
     const tg = { replaced: 'replaced by loin + back fat', added: 'substitute', increased: 'includes substitute' }[i._sub] || '';
@@ -224,7 +230,7 @@ function drawAmounts(r) {
   $('#amounts').innerHTML = h;
   $('#amounts').onchange = e => { const c = e.target.closest('[data-ik]'); if (!c) return; tickIng(r, c.dataset.ik, c.checked); };
   drawMise(r);
-  $('#amounts').onclick = e => { const u = e.target.closest('.unk'); if (u) { addNormDialog(u.dataset.unk, () => renderRecipe()); return; } if (e.target.closest('.upfi')) showAdditives(r); };
+  $('#amounts').onclick = e => { const so = e.target.closest('[data-subopen]'); if (so) { go('recipe', +so.dataset.subopen); return; } const sx = e.target.closest('[data-subx]'); if (sx) { const row = $('#amounts [data-subrow="' + sx.dataset.subx + '"]'); if (row) { row.hidden = !row.hidden; sx.textContent = row.hidden ? '▸' : '▾'; } return; } const u = e.target.closest('.unk'); if (u) { addNormDialog(u.dataset.unk, () => renderRecipe()); return; } if (e.target.closest('.upfi')) showAdditives(r); };
   if (sa) { drawSaltLine(r, f, c); drawChecks(r, c, base); } else drawSaltOther(r, f);
   drawFat(r, f);
   drawTotals(r, f);
@@ -362,7 +368,7 @@ function renderEditor() {
   <div class="card"><h2>Ingredients</h2>
     ${sa ? '' : '<p class="help" style="display:none"></p>'}<p class="help" ${sa ? '' : 'hidden'}><b>Type</b> tells the salt check what each line is: <i>Meat / fat</i> counts as meat, <i>Salt</i> counts as salt, <i>Cure #1</i> counts as 93.75% salt and <i>Cure #2</i> as 89.75% salt, both with 6.25% nitrite (Cure #2 also has 4% nitrate).</p>
     <div class="tscroll"><table class="edit"><thead><tr><th></th><th>Group</th><th>Ingredient</th><th>Amount</th><th>Unit</th>${sa ? '<th>Type</th><th>Salt %</th>' : '<th>Salt %</th>'}<th>Fat %</th><th>Note</th><th></th></tr></thead><tbody id="e-rows"></tbody></table></div>
-    <p><button class="btn small" id="e-add">＋ Add ingredient</button></p>
+    <p><button class="btn small" id="e-add">＋ Add ingredient</button> <button class="btn small" id="e-addsub" title="A sauce, dressing, stock or pastry with its own recipe">＋ Add a recipe as an ingredient</button></p>
   </div>
   <div class="card"><h2>Method (one step per line) <span id="e-method-ai">${d.ai_fill && d.ai_fill.method ? AIF.mark(d.ai_fill.method, ' Click to confirm.') : ''}</span></h2><textarea id="e-method" rows="6">${esc(d.method)}</textarea></div>
   <div class="card"><h2>Notes</h2><textarea id="e-notes" rows="5">${esc(d.notes)}</textarea>
@@ -391,6 +397,7 @@ function renderEditor() {
   $('#e-cured').onchange = e => { d.cured = e.target.checked; $('#e-plan-w').hidden = !d.cured; mark(); };
   [['weigh', '#e-pl-weigh'], ['ready', '#e-pl-ready']].forEach(([k, sel]) => { $(sel).oninput = e => { d.cure_plan = d.cure_plan || {}; d.cure_plan[k] = e.target.value; mark(); }; });
   $('#e-curedp').oninput = e => { const x = parseFloat(String(e.target.value).replace(',', '.')); d.cured_pct = isNaN(x) ? null : Math.min(Math.max(x, 1), 100); mark(); };
+  $('#e-addsub').onclick = async () => { const ln = await SUB.pick(d); if (ln) { d.ingredients.push(ln); mark(); drawRows(); } };
   $('#e-add').onclick = () => {
     const l = d.ingredients[d.ingredients.length - 1];
     d.ingredients.push({ grp: l ? l.grp : '', name: '', amount: null, unit: 'g', kind: 'other', salt_frac: null, note: '' }); mark(); drawRows();
@@ -425,9 +432,12 @@ function drawRows() {
   tb.innerHTML = d.ingredients.map((i, n) => `<tr data-n="${n}" class="${i._flag ? 'flag' : ''}">
     <td class="mv">${i._flag ? '<span class="flagi" title="' + esc(i._flag) + ' (click to dismiss)">⚠</span>' : ''}${AIF.mark(i.ai, ' Click to confirm it.')}<button class="mvb" data-act="up" title="Move up">▲</button><button class="mvb" data-act="down" title="Move down">▼</button></td>
     <td><input data-k="grp" list="dl-grp" value="${esc(i.grp)}" style="min-width:110px"></td>
-    <td><input data-k="name" class="${unknownIng(i) ? 'unkin' : ''}" value="${esc(i.name)}" style="min-width:170px"><span class="unkw">${unkChip(i)}</span><span class="upfw">${upfBadge(i.name)}</span></td>
+    ${SUB.isSub(i) ? `<td><span class="subname" title="A recipe used as an ingredient">↳ ${esc((recipeById(i.rec) || {}).name || i.name)}</span>${recipeById(i.rec) ? '' : ' <span class="sigwarn">recipe deleted</span>'}</td>
+    <td><input data-k="amount" inputmode="decimal" value="${i.amount == null ? '' : esc(i.amount)}" style="width:86px" title="Batches of that recipe, for this dish as written"></td>
+    <td>batch <label class="chk" style="display:inline-flex;gap:4px;align-items:center" title="Work out the batches from the servings instead"><input type="checkbox" data-k="follow" style="width:auto"${i.follow ? ' checked' : ''}> follow servings</label></td>` :
+    `<td><input data-k="name" class="${unknownIng(i) ? 'unkin' : ''}" value="${esc(i.name)}" style="min-width:170px"><span class="unkw">${unkChip(i)}</span><span class="upfw">${upfBadge(i.name)}</span></td>
     <td><input data-k="amount" inputmode="decimal" value="${i.amount == null ? '' : esc(i.amount)}" style="width:86px"></td>
-    <td>${unitSelect(i.unit)}</td>
+    <td>${unitSelect(i.unit)}</td>`}
     ${(d.collection || 'sausage') === 'sausage' ? `<td><select data-k="kind">${KINDS.map(k => `<option value="${k[0]}" ${i.kind === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select></td>
     <td><input data-k="salt_frac" inputmode="decimal" placeholder="% salt" value="${i.salt_frac == null ? '' : esc(Math.round(i.salt_frac * 10000) / 100)}" style="width:70px" ${i.kind === 'saltmix' ? '' : 'disabled'}></td>` : `<td><input data-k="salt_frac" inputmode="decimal" placeholder="typical" title="Leave blank to use the typical salt content from Settings" value="${i.salt_frac == null ? '' : esc(Math.round(i.salt_frac * 10000) / 100)}" style="width:70px"></td>`}
     <td><input data-k="fat_frac" inputmode="decimal" placeholder="typical" title="Leave blank to use the typical fat content from Settings" value="${i.fat_frac == null ? '' : esc(Math.round(i.fat_frac * 10000) / 100)}" style="width:70px"></td>
@@ -442,6 +452,7 @@ function drawRows() {
       el.outerHTML = unitSelect(nv); v = nv;
     }
     dirty = true;
+    if (k === 'follow') { i.follow = el.checked; return; }
     queueMicrotask(() => { const w2 = $('.unkw', tr), ni = $('input[data-k=name]', tr); if (w2) w2.innerHTML = unkChip(i); if (ni) ni.classList.toggle('unkin', unknownIng(i)); unkNote(); });
     if (i._flag) { delete i._flag; tr.classList.remove('flag'); const fi = $('.flagi', tr); if (fi) fi.remove(); }
     if ((k === 'amount' || k === 'unit') && i.ai) { delete i.ai; const am = $('.aimk', tr); if (am) am.remove(); }
