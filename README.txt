@@ -1,9 +1,13 @@
-Richard Cookbook 5.14.0  (shell and UI kit)
+Richard Cookbook 5.15.0  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.15.0: layout: tabs (short names) in the toolbar row beside New, and icon buttons for Search, Undo and Redo; the tabs fold
+  into one drop-down when there is no room. The filter drop-downs run across the row below (the Find box only on Library,
+  Parties and Notes). Category is now My groups; More has Dishes only. Origin in the editor: an alphabetical list that
+  narrows as you type. A recipe's Favourite / Edit / Delete buttons stay on the right.
   5.14.0: Making ahead fields in a recipe's Dinner party data (can be stopped after, hold, finish: oven/hob/grill/combi,
   °C, minutes) replace the free planning note; the cooking plan books the oven or hob for finishing dishes made ahead.
   Tools > Dinner-party data for all recipes can add these fields to recipes that already have party data.

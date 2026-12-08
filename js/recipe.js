@@ -39,7 +39,7 @@ function renderRecipe() {
   m.innerHTML = `
   ${V.returnParty ? '<p class="noprint"><button class="btn small" id="back-party">← Back to the dinner party</button> <span class="help">Scaled for the table.</span></p>' : ''}
   <div class="rhead">
-    <h1>${esc(r.name)}</h1>${r0.origin || r0.main ? '<div class="bookline">' + [r0.origin ? esc(r0.origin) + (r0.ai_fill && r0.ai_fill.origin ? ' ' + AIF.mark(r0.ai_fill.origin) : '') : '', r0.main ? esc(FB.mainName(r0.main)) + (r0.ai_fill && r0.ai_fill.main ? ' ' + AIF.mark(r0.ai_fill.main) : '') : ''].filter(Boolean).join(' · ') + '</div>' : ''}${Library.bookLine(r0)}
+    <div class="rtitle"><h1>${esc(r.name)}</h1>${r0.origin || r0.main ? '<div class="bookline">' + [r0.origin ? esc(r0.origin) + (r0.ai_fill && r0.ai_fill.origin ? ' ' + AIF.mark(r0.ai_fill.origin) : '') : '', r0.main ? esc(FB.mainName(r0.main)) + (r0.ai_fill && r0.ai_fill.main ? ' ' + AIF.mark(r0.ai_fill.main) : '') : ''].filter(Boolean).join(' · ') + '</div>' : ''}${Library.bookLine(r0)}</div>
     <div class="rtop">
       <div class="actions noprint">
         <button class="btn small ${r.favorite ? 'on' : ''}" id="a-fav">${r.favorite ? '★ Favourite' : '☆ Favourite'}</button>

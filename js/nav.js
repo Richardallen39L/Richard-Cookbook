@@ -62,8 +62,14 @@ function render() {
 function renderTabs() {
   document.querySelector('header.top h1').innerHTML = 'Richard Cookbook <small class="hver">v' + VERSION + '</small>';
   document.title = 'Richard Cookbook v' + VERSION;
-  $('#tabs').innerHTML = COLLS.map(c => '<button class="btn tab ' + (V.coll === c[0] && ['recipe','new','note','plog','cheese','library','parties'].includes(V.page) ? 'on' : '') + '" data-coll="' + c[0] + '">' + c[1] + '</button>').join('');
+  const on = c => V.coll === c && ['recipe','new','note','plog','cheese','library','parties'].includes(V.page), ALT = ['library', 'parties', 'notes'];
+  const short = c => { const full = c[1], m = /^(\S+)\s+(.*)$/.exec(full), emo = m && !/[A-Za-z]/.test(m[1]) ? m[1] + ' ' : '', name = m && emo ? m[2] : full; return emo + ({ 'Dinner Parties': 'Parties' }[name] || name.split(/\s+/)[0].replace(/[&,]$/, '')); };
+  const tb = document.querySelector('header .tbar'), tabs = $('#tabs');
+  tabs.innerHTML = COLLS.map((c, k) => (ALT.includes(c[0]) && !ALT.includes((COLLS[k - 1] || [''])[0]) ? '<span class="tabsep"></span>' : '') + '<button class="btn tab' + (ALT.includes(c[0]) ? ' alt' : '') + (on(c[0]) ? ' on' : '') + '" data-coll="' + c[0] + '" title="' + esc(c[1]) + '">' + esc(short(c)) + '</button>').join('');
+  if (tb && tb.scrollWidth > tb.clientWidth + 2)   // 5.15.0: not enough room: one drop-down instead of the row of tabs
+    tabs.innerHTML = '<select id="tab-pick" aria-label="Tab">' + COLLS.map(c => '<option value="' + c[0] + '"' + (V.coll === c[0] ? ' selected' : '') + '>' + esc(c[1]) + '</option>').join('') + '</select>';
   $$('#tabs [data-coll]').forEach(b => b.onclick = () => setColl(b.dataset.coll));
+  const tp = $('#tab-pick'); if (tp) tp.onchange = () => setColl(tp.value);
   $('#b-new').textContent = V.coll === 'notes' ? '＋ New note' : V.coll === 'cheese' ? '＋ New cheese' : V.coll === 'library' ? '＋ ✦ Add books' : V.coll === 'parties' ? '＋ New dinner party' : '＋ New recipe';
   $('#b-search').style.fontWeight = V.page === 'search' ? '800' : '';
   $('#b-ranges').hidden = V.coll !== 'sausage';
@@ -151,3 +157,6 @@ function renderNoteList() {
 
 /* cheese tab: see cheese.js */
 function renderCheese() { Cheese.show(); if (V.fromSearch) addBackBar(); }
+
+/* 5.15.0: redraw the tabs when the window changes size (they fold into a drop-down when there is no room) */
+let _tabRT = 0; window.addEventListener('resize', () => { clearTimeout(_tabRT); _tabRT = setTimeout(() => { try { renderTabs(); } catch (e) {} }, 150); });

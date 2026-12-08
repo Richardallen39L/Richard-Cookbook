@@ -333,6 +333,19 @@ body.ps .cb #sheet{display:block}}
 #lb-find a.lbhit:hover,#lb-find a.lbhit.sel{background:var(--accent-soft);border-color:var(--accent)}
 #lb-find a.lbhit img,#lb-find .lbnoimg{width:34px;height:46px;object-fit:cover;border-radius:3px;flex:none;background:var(--grey-bg)}
 #lb-find .why{color:var(--muted)}
+/* Layout (5.15.0): tabs in the toolbar row, the filter row under it, buttons pinned right on a recipe */
+.tbar{flex-wrap:nowrap;overflow:hidden}.tbar .tbr{margin-left:auto;display:flex;gap:8px;flex:none}.tbar .btn.ico{min-width:calc(42px*var(--ts,1));font-size:calc(18px*var(--ts,1));padding:4px 8px}
+#tabs{display:flex;gap:4px;margin-left:8px;flex:none}#tabs .btn.tab{border-radius:8px;background:transparent;border:1px solid transparent;color:var(--ink);padding:6px 11px;min-height:calc(38px*var(--ts,1));font-weight:400}
+#tabs .btn.tab:hover{border-color:var(--line)}#tabs .btn.tab.on{background:var(--accent);color:#fff;font-weight:700;border-color:var(--accent)}
+#tabs .btn.tab.alt{background:#28445f;border-color:#3a5a7a}#tabs .btn.tab.alt.on{background:#6a5a9c;border-color:#8b7cc0;color:#fff}#tabs .tabsep{width:1px;background:var(--line);margin:4px 6px}
+#tabs select{min-height:calc(38px*var(--ts,1))}
+#frow{display:flex;align-items:flex-start;gap:10px;padding:6px 10px;background:#0c2441;position:relative;min-height:calc(44px*var(--ts,1))}
+#frow .tools{display:flex;gap:8px;align-items:center;padding:0;border:0}#frow .tools #q{width:min(340px,40vw)}#frow .tools[hidden]{display:none}
+#fbar{padding:0;flex:1;position:static}#fbar .frow{gap:6px}#frow .fpop{left:10px;right:auto;width:min(460px,90vw);top:calc(100% - 2px)}
+.rhead .rtitle{flex:1;min-width:200px}.rhead .rtitle h1{flex:none}.rhead .rtop{margin-left:auto}
+/* Origin list in the editor (5.15.0) */
+.osug{position:absolute;left:0;right:0;top:100%;z-index:40;background:var(--panel);border:1px solid var(--accent);border-radius:8px;max-height:260px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.osug div{padding:6px 10px;cursor:pointer;text-transform:none;font-weight:400}.osug div:hover,.osug div.hi{background:var(--accent-soft)}
 /* Filter bar (5.13.0) */
 #fbar{padding:0 10px 6px;position:relative}#fbar .frow{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .fbtn{font:inherit;font-size:calc(12.5px*var(--ts,1));padding:4px 9px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
@@ -415,25 +428,27 @@ details.dpcard>summary{cursor:pointer;list-style:none}details.dpcard>summary::-w
     <button class="btn" id="b-nav" title="Show or hide the recipe list" aria-label="Show or hide the recipe list">&#9776;</button>
     <button class="btn" id="nav-back" title="Back" aria-label="Back to the previous recipe" disabled>&#8592;</button>
     <button class="btn" id="nav-fwd" title="Forward" aria-label="Forward to the next recipe" disabled>&#8594;</button>
+    <span id="tabs"></span>
+    <span class="tbr">
     <button class="btn primary" id="b-new">＋ New recipe</button>
-    <button class="btn" id="b-search">🔍 Search</button>
-    <button class="btn" id="b-undo" disabled title="Nothing to undo">↶ Undo</button>
-    <button class="btn" id="b-redo" disabled title="Nothing to redo">↷ Redo</button>
+    <button class="btn ico" id="b-search" title="Search everything" aria-label="Search everything">🔍</button>
+    <button class="btn ico" id="b-undo" disabled title="Nothing to undo" aria-label="Undo">↶</button>
+    <button class="btn ico" id="b-redo" disabled title="Nothing to redo" aria-label="Redo">↷</button>
+    </span>
   </div>
-  <div class="tabbar"><span id="tabs"></span></div>
+  <div class="tabbar" id="frow">
+    <div class="tools">
+      <input type="search" id="q" placeholder="Filter this tab… (Enter = search everything)" autocomplete="off">
+      <select id="filter">
+        <option value="all">All</option>
+      </select>
+    </div>
+  </div>
 </header>
 <span id="sync" title="Google Drive sync (tap for details)"></span>
 <div class="banner" id="banner" hidden></div>
 <div id="app">
   <aside>
-    <div class="tools">
-      <input type="search" id="q" placeholder="Filter this tab… (Enter = search everything)" autocomplete="off">
-      <select id="filter">
-        <option value="all">All</option>
-        <option value="fav">★ Favourites</option>
-        <option value="bad">Salt out of range</option>
-      </select>
-    </div>
     <div id="count"></div>
     <div id="list"></div>
   </aside>
