@@ -1,9 +1,13 @@
-Richard Cookbook 5.18.0  (shell and UI kit)
+Richard Cookbook 5.19.0  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.19.0: Library: Book with index pages (cover plus index/contents pages of one book, for private or unpublished books: you pick
+          the cover, no web search if ticked, recipes and chapters read from the pages, Good for drafted from the index, page photos
+          not kept); Add index pages on any book (merged, optional redraft of the note); Index card with filter and Remove index;
+          the library filter searches indexes; Where do I look? matches index entries on the device and shows "In its index: ... p. N".
   5.18.0: Bulk import (js/bulk.js; Tools > Bulk import, or from the import card). Drop many files or a folder; each is read as a
           single import would be (device, plus the AI cross-check if chosen; files with several recipes split). Every recipe is
           compared with the library, the Trash and the rest of the batch (name and ingredient likeness, and the source file name):
