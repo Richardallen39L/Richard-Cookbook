@@ -230,7 +230,7 @@ function drawAmounts(r) {
     if ((i.grp || '') !== last) { last = i.grp || ''; if (last) h += '<tr class="grp"><td colspan="' + ncol + '">' + esc(last) + '</td></tr>'; }
     if (SUB.isSub(i)) {   // 5.17.0: a recipe used as an ingredient: link, batches, and its ingredients on ▸
       const sr = recipeById(i.rec), b = SUB.batches(i, r, f), bt = fmtNum(b, 2) + ' batch' + (Math.abs(b - 1) < 1e-9 ? '' : 'es');
-      h += '<tr class="subrow">' + (run ? '<td class="tk"></td>' : '') + '<td>↳ ' + (sr ? '<a class="sublink" data-subopen="' + sr.id + '" data-subix="' + ix + '">' + esc(sr.name) + '</a> <button class="mvb" data-subx="' + ix + '" title="Show its ingredients">▸</button>' : esc(i.name) + ' <span class="sigwarn">recipe deleted</span>') + '</td><td class="num">' + esc(fmtNum(b, 2)) + '</td><td>batch' + (Math.abs(b - 1) < 1e-9 ? '' : 'es') + (i.follow ? ' <span class="muted">(follows servings)</span>' : '') + '</td>' + (sa ? '<td></td>' : '') + '<td>' + esc(i.note) + '</td></tr>';
+      h += '<tr class="subrow">' + (run ? '<td class="tk"></td>' : '') + '<td>↳ ' + (sr ? '<a class="sublink" data-subopen="' + sr.id + '" data-subix="' + ix + '">' + esc(sr.name) + '</a> <button class="mvb" data-subx="' + ix + '" title="Show its ingredients">▸</button>' : esc(i.name) + ' <span class="sigwarn">recipe deleted</span>') + '</td><td class="num">' + (i.unit === 'g' ? esc(fmtNum((i.amount || 0) * f)) : esc(fmtNum(b, 2))) + '</td><td>' + (i.unit === 'g' ? 'g <span class="muted">(' + (b > 0 ? fmtNum(b, 3) + ' batch' : 'batch weight unknown') + ')</span>' : 'batch' + (Math.abs(b - 1) < 1e-9 ? '' : 'es') + (i.follow ? ' <span class="muted">(follows servings)</span>' : '')) + '</td>' + (sa ? '<td></td>' : '') + '<td>' + esc(i.note) + '</td></tr>';
       if (sr) h += '<tr class="subx" data-subrow="' + ix + '" hidden><td colspan="' + ncol + '"><table class="subtab">' + SUB.expand(sr).ingredients.map(j => '<tr><td>' + esc(j.name) + '</td><td class="num">' + (j.amount == null ? '–' : esc(fmtNum(j.amount * b))) + '</td><td>' + esc(j.unit) + '</td><td class="muted">' + esc(j.note || '') + '</td></tr>').join('') + '</table></td></tr>';
       return;
     }
@@ -445,14 +445,22 @@ function unitSelect(cur) {
   const list = Array.from(new Set(base)); if (cur && !list.includes(cur)) list.unshift(cur);
   return '<select data-k="unit" style="width:84px"><option value=""' + (cur === '' ? ' selected' : '') + '>(none)</option>' + list.map(c => '<option value="' + esc(c) + '"' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '<option value="__other">Other…</option></select>';
 }
+/* 5.19.2: under a recipe line in grams: the batch weight and what the grams come to, or why it cannot be weighed */
+function subWeighNote(i) {
+  const s = recipeById(+i.rec), w = SUB.batchWeight(s);
+  if (!s) return '<span class="subw"></span>';
+  if (!(w.g > 0)) return '<span class="subw sigwarn" title="' + esc(w.missing.join(', ')) + '">batch weight unknown: no amounts in g, kg, ml or l</span>';
+  return '<span class="subw muted"' + (w.missing.length ? ' title="Not weighed: ' + esc(w.missing.join(', ')) + '"' : '') + '>= ' + (i.amount ? fmtNum(i.amount / w.g, 3) : '0') + ' batch of ' + fmtNum(w.g) + ' g' + (w.missing.length ? ' <span class="sigwarn">(' + w.missing.length + ' line' + (w.missing.length === 1 ? '' : 's') + ' not weighed)</span>' : '') + '</span>';
+}
 function drawRows() {
   const d = V.draft, tb = $('#e-rows');
   tb.innerHTML = d.ingredients.map((i, n) => `<tr data-n="${n}" class="${i._flag ? 'flag' : ''}">
     <td class="mv">${i._flag ? '<span class="flagi" title="' + esc(i._flag) + ' (click to dismiss)">⚠</span>' : ''}${AIF.mark(i.ai, ' Click to confirm it.')}<button class="mvb" data-act="up" title="Move up">▲</button><button class="mvb" data-act="down" title="Move down">▼</button></td>
     <td><input data-k="grp" list="dl-grp" value="${esc(i.grp)}" style="min-width:110px"></td>
     ${SUB.isSub(i) ? `<td><span class="subname" title="A recipe used as an ingredient">↳ ${esc((recipeById(i.rec) || {}).name || i.name)}</span>${recipeById(i.rec) ? '' : ' <span class="sigwarn">recipe deleted</span>'}</td>
-    <td><input data-k="amount" inputmode="decimal" value="${i.amount == null ? '' : esc(i.amount)}" style="width:86px" title="Batches of that recipe, for this dish as written"></td>
-    <td>batch <label class="chk" style="display:inline-flex;gap:4px;align-items:center" title="Work out the batches from the servings instead"><input type="checkbox" data-k="follow" style="width:auto"${i.follow ? ' checked' : ''}> follow servings</label></td>` :
+    <td><input data-k="amount" inputmode="decimal" value="${i.amount == null ? '' : esc(i.amount)}" style="width:86px" title="${i.unit === 'g' ? 'Grams of that recipe, made up' : 'Batches of that recipe'}, for this dish as written"></td>
+    <td><select data-k="subunit" title="Batches, or grams of the made-up recipe"><option value="batch"${i.unit === 'g' ? '' : ' selected'}>batch</option><option value="g"${i.unit === 'g' ? ' selected' : ''}>g</option></select>
+      ${i.unit === 'g' ? subWeighNote(i) : `<label class="chk" style="display:inline-flex;gap:4px;align-items:center" title="Work out the batches from the servings instead"><input type="checkbox" data-k="follow" style="width:auto"${i.follow ? ' checked' : ''}> follow servings</label>`}</td>` :
     `<td><input data-k="name" class="${unknownIng(i) ? 'unkin' : ''}" value="${esc(i.name)}" style="min-width:170px"><span class="unkw">${unkChip(i)}</span><span class="upfw">${upfBadge(i.name)}</span></td>
     <td><input data-k="amount" inputmode="decimal" value="${i.amount == null ? '' : esc(i.amount)}" style="width:86px"></td>
     <td>${unitSelect(i.unit)}</td>`}
@@ -471,6 +479,13 @@ function drawRows() {
     }
     dirty = true;
     if (k === 'follow') { i.follow = el.checked; return; }
+    if (k === 'subunit') {   // 5.19.2: switch a recipe line between batches and grams, keeping the same quantity
+      const w = SUB.batchWeight(recipeById(+i.rec)).g;
+      if (el.value === 'g' && i.unit !== 'g') { i.amount = w > 0 && i.amount != null ? Math.round(i.amount * w * 10) / 10 : null; i.unit = 'g'; i.follow = false; }
+      else if (el.value === 'batch' && i.unit === 'g') { i.amount = w > 0 && i.amount != null ? Math.round(i.amount / w * 10000) / 10000 : 1; i.unit = 'batch'; }
+      drawRows(); return;
+    }
+    if (k === 'amount' && i.unit === 'g' && SUB.isSub(i)) queueMicrotask(() => { const x = $('.subw', tr); if (x) x.outerHTML = subWeighNote(i); });
     queueMicrotask(() => { const w2 = $('.unkw', tr), ni = $('input[data-k=name]', tr); if (w2) w2.innerHTML = unkChip(i); if (ni) ni.classList.toggle('unkin', unknownIng(i)); unkNote(); });
     if (i._flag) { delete i._flag; tr.classList.remove('flag'); const fi = $('.flagi', tr); if (fi) fi.remove(); }
     if ((k === 'amount' || k === 'unit') && i.ai) { delete i.ai; const am = $('.aimk', tr); if (am) am.remove(); }

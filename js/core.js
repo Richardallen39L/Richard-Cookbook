@@ -30,7 +30,7 @@ const SR = () => S.recipes.filter(r => collOf(r) === 'sausage');
 const scaleState = {};      // per-recipe scaling, kept in memory only
 let dirty = false;
 
-const VERSION = '5.19.0';
+const VERSION = '5.19.2';
 const CFG=window.RECIPE_CFG||{clientId:''};
 const dev=(location.hash.match(/dev=(\w+)/)||[])[1]||'main';
 const SimDrive={async _w(){if(localStorage.getItem('sim:offline'))throw new Error('offline');await new Promise(r=>setTimeout(r,20))},
@@ -290,7 +290,7 @@ function normRecipe(r) {
       kind: KINDSET.has(i0.kind) ? i0.kind : 'other', salt_frac: null, fat_frac: null
     };
     if (i0.ai && typeof i0.ai === 'object') i.ai = { at: String(i0.ai.at || ''), why: String(i0.ai.why || '') };
-    if (i0.rec != null && i0.rec !== '' && isFinite(+i0.rec)) { i.rec = +i0.rec; i.follow = !!i0.follow; i.unit = 'batch'; i.kind = 'other'; if (i.amount == null) i.amount = 1; }   // 5.17.0: a recipe used as an ingredient
+    if (i0.rec != null && i0.rec !== '' && isFinite(+i0.rec)) { i.rec = +i0.rec; i.unit = i0.unit === 'g' ? 'g' : 'batch'; i.follow = i.unit === 'batch' && !!i0.follow;   /* 5.19.2: or by weight in g */ i.kind = 'other'; if (i.amount == null) i.amount = 1; }   // 5.17.0: a recipe used as an ingredient
     if (!i.name && i.amount === null && !i.note) continue;
     if (!i.name) i.name = '(unnamed)';
     if (i.kind === 'saltmix' && i0.salt_frac !== null && i0.salt_frac !== undefined && isFinite(+i0.salt_frac)) i.salt_frac = +i0.salt_frac;

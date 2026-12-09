@@ -333,6 +333,9 @@ body.ps .cb #sheet{display:block}}
 #lb-find a.lbhit:hover,#lb-find a.lbhit.sel{background:var(--accent-soft);border-color:var(--accent)}
 #lb-find a.lbhit img,#lb-find .lbnoimg{width:34px;height:46px;object-fit:cover;border-radius:3px;flex:none;background:var(--grey-bg)}
 #lb-find .why{color:var(--muted)}
+/* 5.19.1 floating Save */
+#fab-save{position:fixed;right:22px;bottom:22px;z-index:40;padding:12px 20px;border-radius:28px;box-shadow:0 4px 16px rgba(0,0,0,.35);font-size:calc(15px*var(--ts,1))}#fab-save[hidden]{display:none}
+@media print{#fab-save{display:none}}
 /* 5.19.0 index pages */
 ul.lbix{columns:2 260px;column-gap:24px;max-height:420px;overflow:auto;margin:8px 0 0;padding-left:18px}ul.lbix li{break-inside:avoid;margin:1px 0}
 #lb-find .ixhit{color:var(--text)}
@@ -498,6 +501,7 @@ table.bk .bkname{min-width:240px;width:100%}table.bk tr.bkdone{opacity:.65}table
 <script src="js/parties.js"></script>
 <script src="js/menus.js"></script>
 <script src="js/tips.js"></script>
+<script src="js/floatsave.js"></script>
 <script src="js/boot.js"></script>
 </body>
 </html>

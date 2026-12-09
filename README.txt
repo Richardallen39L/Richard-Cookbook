@@ -1,9 +1,13 @@
-Richard Cookbook 5.19.0  (shell and UI kit)
+Richard Cookbook 5.19.2  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.19.2: a recipe used as an ingredient can be given in g as well as batches (choose g in the unit box): the grams are divided by
+          the batch weight (its ingredients in g, kg, ml, l added up), so 10 g of a 255 g Assaisonnement is 0.039 batch everywhere.
+  5.19.1: floating 💾 Save at the bottom right while editing (recipes, cheese, notes) whenever the Save buttons are scrolled
+          out of sight; it clicks the editor's own Save (js/floatsave.js).
   5.19.0: Library: Book with index pages (cover plus index/contents pages of one book, for private or unpublished books: you pick
           the cover, no web search if ticked, recipes and chapters read from the pages, Good for drafted from the index, page photos
           not kept); Add index pages on any book (merged, optional redraft of the note); Index card with filter and Remove index;

@@ -4,13 +4,27 @@
    amount is the number of batches for the dish as written; it scales with the dish. With follow ticked the batches
    follow the people instead: the dish's servings (times the scale) divided by the sub-recipe's own Serves.
    Expanded wherever amounts matter: salt and fat checks, the shopping list, and the cooking plan (where the
-   sub-recipe becomes its own task with its own timings). A recipe cannot include itself, directly or round a loop. */
+   sub-recipe becomes its own task with its own timings). A recipe cannot include itself, directly or round a loop.
+   5.19.2: unit 'g' as well as 'batch': amount is grams of the made-up sub-recipe; batches = grams / the batch weight, the total of
+   its ingredients in g, kg, ml or l (ml taken as g). Lines in other units cannot be weighed and are reported. */
 const SUB = (function () {
   const isSub = i => i && i.rec != null && i.rec !== '';
   const servesOf = r => (r && r.dp && r.dp.serves) || (r && r.notes ? saltAnalysis(Object.assign({}, r, { ingredients: [] }), 1).serves : null) || null;
   /* batches of the sub-recipe for a line, at scale f of the parent */
+  const G = { g: 1, kg: 1000, ml: 1, l: 1000, cl: 10 };
+  function batchWeight(s, depth) {
+    depth = depth || 0; let g = 0; const missing = [];
+    if (!s || depth > 4) return { g, missing };
+    (s.ingredients || []).forEach(j => {
+      if (isSub(j)) { const t = recipeById(+j.rec), w = batchWeight(t, depth + 1); if (j.unit === 'g') g += j.amount || 0; else { g += (j.amount == null ? 1 : j.amount) * w.g; missing.push(...w.missing); } return; }
+      if (j.amount == null) return; const k = G[String(j.unit || '').toLowerCase()];
+      if (k) g += j.amount * k; else missing.push(j.name + (j.unit ? ' (' + j.unit + ')' : ''));
+    });
+    return { g, missing };
+  }
   function batches(i, parent, f) {
     f = f == null ? 1 : f; const s = recipeById(+i.rec);
+    if (i.unit === 'g') { const w = batchWeight(s); return w.g > 0 ? (i.amount == null ? 0 : i.amount) * f / w.g : 0; }
     if (i.follow && s) { const ps = servesOf(parent), ss = servesOf(s); if (ps && ss) return ps * f / ss; }
     return (i.amount == null ? 1 : i.amount) * f;
   }
@@ -49,5 +63,5 @@ const SUB = (function () {
     const id = await p; if (!id) return null;
     const s = recipeById(id); return s ? { grp: '', name: s.name, amount: 1, unit: 'batch', note: '', kind: 'other', salt_frac: null, fat_frac: null, rec: s.id, follow: false } : null;
   }
-  return { isSub, batches, expand, parts, pick, uses, servesOf };
+  return { isSub, batchWeight, batches, expand, parts, pick, uses, servesOf };
 })();
