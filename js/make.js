@@ -55,7 +55,8 @@ function drawMise(r) {
   const el = $('#mise-ts'); if (!el) return;
   const run = curRun(r.id); if (!run) { el.textContent = ''; return; }
   const keys = ingKeys(r), need = r.ingredients.map((i, ix) => miseVisible(i) ? keys[ix] : null).filter(Boolean), n = need.filter(k => run.ing[k]).length;
-  el.textContent = n + ' of ' + need.length + ' ingredients ready' + (run.st.mise ? ' · ✓ all ready at ' + fmtHM(run.st.mise) : '');
+  el.textContent = run.st.mise ? '✓ ' + fmtHM(run.st.mise) : '(' + n + ' of ' + need.length + ' ingredients ready)';
+  const cb = $('#mise-cb'), li = $('#mise-li'); if (cb) cb.checked = !!run.st.mise; if (li) li.classList.toggle('done', !!run.st.mise);   // 5.19.5: Mise en place is the method's first line and ticks itself
 }
 function tickIng(r, key, on) {
   tickRun(r.id, 'ing', key, on);
@@ -70,7 +71,7 @@ function tickIng(r, key, on) {
 }
 async function startMake(r0, when) {
   if (getRun(r0.id)) return;
-  if (!methodSteps(r0).length && !(await confirmBox('<h3>No method yet</h3><p>This recipe has no method steps, only Step 0 (Mise en place). Start the make anyway?</p>', 'Start anyway'))) return;
+  if (!methodSteps(r0).length && !(await confirmBox('<h3>No method yet</h3><p>This recipe has no method steps, only Mise en place. Start the make anyway?</p>', 'Start anyway'))) return;
   V.viewMake = null;
   Store.put(runPath(r0.id), { id: Date.now(), rid: r0.id, name: r0.name, start: when || Date.now(), backdated: !!when, ing: {}, st: {}, fin: { score: '', weight: '', obs: '', mist: '', imp: '', notes: '' }, cure: null });
   renderRecipe();
@@ -255,7 +256,7 @@ function makeReportHtml(h) {
   return '<!doctype html><meta charset="utf-8"><title>' + e(fmtDT(h.start) + ' ' + h.name) + '</title><style>body{font:14px system-ui;margin:24px;color:#222}table{border-collapse:collapse;margin:6px 0}td,th{border:1px solid #bbb;padding:4px 7px;text-align:left}</style>'
     + '<h1>' + e(h.name) + ', ' + e(fmtDT(h.start)) + '</h1><p>Scaled × ' + e(fmtNum(h.f, 3)) + (h.total ? ' · batch ≈ ' + Math.round(h.total) + ' g' : '') + (h.sub ? ' · pork loin + back fat instead of shoulder / belly' : '') + (h.weight ? ' · actual weight made ' + e(h.weight) + ' g' : '') + (h.score !== '' && h.score != null ? ' · result ' + e(h.score) + '/10' : '') + '</p>'
     + '<h3>Ingredients</h3><table><tr><th></th><th>Ingredient</th><th>Amount</th><th>Unit</th></tr>' + ing + '</table>'
-    + (h.mise ? '<p>Step 0, mise en place: all ingredients ready at ' + fmtHM(h.mise) + '</p>' : '')
+    + (h.mise ? '<p>Mise en place: all ingredients ready at ' + fmtHM(h.mise) + '</p>' : '')
     + (st ? '<h3>Method</h3><table><tr><th></th><th>Step</th><th>Done at</th></tr>' + st + '</table>' : '')
     + sausReportHtml(h)
     + fl('Observations', h.obs) + fl('Mistakes', h.mist) + fl('Improvements', h.imp) + fl('Notes', h.notes);
@@ -264,14 +265,21 @@ function bindMake(r0, r, run) {
   if (run) drawMakeBar(r);
   const mc = $('#method-card');
   if (mc) mc.onchange = async e => {
+    if (e.target.id === 'mise-cb') {   // 5.19.6: click Mise en place to tick (or untick) every ingredient at once
+      const m = e.target, rn = curRun(r0.id); if (!rn || rn.finished) return;
+      const keys = ingKeys(r), need = r.ingredients.map((i, ix) => miseVisible(i) ? keys[ix] : null).filter(Boolean);
+      if (!m.checked && !(await confirmBox('<h3>Untick every ingredient?</h3><p>All ' + need.length + ' ingredients will be unticked in the Ingredients table.</p>', 'Untick all'))) { m.checked = true; return; }
+      need.forEach(k => { if (!!rn.ing[k] !== m.checked) tickIng(r, k, m.checked); });
+      drawMise(r); return;
+    }
     const c = e.target.closest('[data-sk]'); if (!c) return;
     const cr = curRun(r0.id);
-    if (c.dataset.sk === '0' && c.checked && cr && !cr.finished) {   // Step 1 ticked: warn if Step 0 (mise en place) is incomplete
+    if (c.dataset.sk === '0' && c.checked && cr && !cr.finished) {   // Step 1 ticked: warn if mise en place is incomplete
       const keys = ingKeys(r), miss = r.ingredients.map((i, ix) => (miseVisible(i) && !cr.ing[keys[ix]]) ? i.name : null).filter(Boolean);
       if (miss.length) {
         c.checked = false;
         const list = miss.slice(0, 8).map(esc).join(', ') + (miss.length > 8 ? ' and ' + (miss.length - 8) + ' more' : '');
-        if (!(await confirmBox('<h3>Step 0 is not complete</h3><p>' + miss.length + ' ingredient' + (miss.length > 1 ? 's are' : ' is') + ' not ticked in the Ingredients table: ' + list + '.</p><p>Tick Step 1 anyway?</p>', 'Tick Step 1 anyway'))) return;
+        if (!(await confirmBox('<h3>Mise en place is not complete</h3><p>' + miss.length + ' ingredient' + (miss.length > 1 ? 's are' : ' is') + ' not ticked in the Ingredients table: ' + list + '.</p><p>Tick Step 1 anyway?</p>', 'Tick Step 1 anyway'))) return;
         c.checked = true;
       }
     }
