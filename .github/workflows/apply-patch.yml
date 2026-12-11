@@ -1,0 +1,28 @@
+name: Apply patch
+# Claude pushes a small patch file into patches/; this applies it to the app files, removes the patch and commits.
+# If a patch does not apply cleanly the run fails and nothing changes.
+on:
+  push:
+    branches: [main]
+    paths: ['patches/*.patch']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patches
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          shopt -s nullglob
+          msg=""
+          for p in patches/*.patch; do
+            git apply --unidiff-zero --whitespace=nowarn "$p"
+            git rm -q "$p"
+            msg="$msg $(basename "$p" .patch)"
+          done
+          git add -A
+          git commit -m "Apply patch:$msg" || exit 0
+          git push
