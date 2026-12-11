@@ -1,9 +1,10 @@
-Richard Cookbook 5.19.6  (shell and UI kit)
+Richard Cookbook 5.19.7  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.19.7: Search: one click opens a result (leaving the Words box no longer redraws the results under the click).
   5.19.6: Make: click "0. Mise en place" to tick every ingredient at once (unticking it asks first, then unticks them all).
   5.19.5: Make: no separate Step 0 card above the ingredients; "0. Mise en place" is the first line of the method and ticks
           itself (with the time) once every ingredient is ticked, and unticks if one is unticked.

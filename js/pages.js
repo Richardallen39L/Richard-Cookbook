@@ -263,7 +263,9 @@ function renderSearch() {
     <p class="help" style="margin-bottom:0">Salt level on the Sausage tab compares each recipe with its own target range (low = below it, medium = within it). On the other tabs it uses the traffic-light limits in Settings. Salt % and Fat % use the same figures that appear at the top of each recipe. Notes are left out when a recipe-only filter is used.</p>
   </div>
   <div class="muted" id="sf-count" style="margin:4px 2px 8px"></div><div id="sf-res"></div>`;
-  const bind = (id, k, kind) => { const el = $(id); el.oninput = el.onchange = () => { f[k] = kind === 'c' ? el.checked : el.value; if (k === 'q') {} sfDraw(); }; };
+  /* 5.19.7: only redraw when the value really changed. Typing redraws on input; leaving the box then fired 'change' and redrew the
+     results again, under the click, so the first click on a result was lost and it took a second one to open it. */
+  const bind = (id, k, kind) => { const el = $(id); el.oninput = el.onchange = () => { const v = kind === 'c' ? el.checked : el.value; if (f[k] === v) return; f[k] = v; sfDraw(); }; };
   bind('#sf-q', 'q'); bind('#sf-in-name', 'inName', 'c'); bind('#sf-in-ing', 'inIng', 'c'); bind('#sf-in-method', 'inMethod', 'c'); bind('#sf-in-notes', 'inNotes', 'c');
   bind('#sf-notes', 'notes', 'c'); bind('#sf-cat', 'cat'); bind('#sf-has', 'has'); bind('#sf-not', 'not'); bind('#sf-salt', 'salt'); bind('#sf-fat', 'fat'); bind('#sf-sort', 'sort');
   bind('#sf-smin', 'saltMin'); bind('#sf-smax', 'saltMax'); bind('#sf-fmin', 'fatMin'); bind('#sf-fmax', 'fatMax'); bind('#sf-fav', 'fav', 'c');
