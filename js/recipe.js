@@ -81,7 +81,7 @@ function renderRecipe() {
   <div class="card"><h2>Ingredients</h2><div id="amounts"></div></div>
   ${collOf(r) === 'sausage' ? '<div class="card" id="checks-card" style="display:none"><h2>Salt &amp; cure check</h2><div id="checks"></div></div>' : '<div class="card" id="saltan-card" style="display:none"><h2>Salt analysis</h2><div id="saltan"></div></div>'}
   <div class="card" id="fatan-card" style="display:none"><h2>Fat analysis</h2><div id="fatan"></div></div>
-  <div class="card" id="method-card"><h2>Method ${r.ai_fill && r.ai_fill.method ? AIF.mark(r.ai_fill.method) + ' <span class="muted" style="text-transform:none;font-weight:400">filled in by the AI, not yet checked</span>' : ''}</h2><div class="rich">${run ? '' : '<ol class="s0" start="0"><li><b>Step 0: Mise en place.</b> Weigh out every ingredient and have it ready (see the ingredients above).</li></ol>'}${steps(r.method, run)}</div></div>
+  <div class="card" id="method-card"><h2>Method ${r.ai_fill && r.ai_fill.method ? AIF.mark(r.ai_fill.method) + ' <span class="muted" style="text-transform:none;font-weight:400">filled in by the AI, not yet checked</span>' : ''}</h2><div class="rich">${run ? '' : '<ol class="s0" start="0"><li><b>Mise en place.</b> Weigh out every ingredient and have it ready (see the ingredients above).</li></ol>'}${steps(r.method, run)}</div></div>
   <div id="saus-wrap">${sausCardHTML(r0, run)}</div>
   ${r.notes.trim() ? `<div class="card"><h2>Notes</h2><div class="rich">${rich(r.notes)}</div></div>` : ''}
   ${DP.viewHtml(r0)}

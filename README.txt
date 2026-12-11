@@ -1,9 +1,10 @@
-Richard Cookbook 5.19.3  (shell and UI kit)
+Richard Cookbook 5.19.4  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.19.4: method list reads "0. Mise en place." instead of "0. Step 0: Mise en place." (display only, so every recipe is fixed).
   5.19.3: ingredient ▲ ▼ arrows: after each click the list scrolls so the moved line's arrow is back under the pointer or finger,
           so clicking the same spot 6 times moves the line 6 places (at the very top or bottom of the list it may drift a row).
           Quick repeat taps on the tablet no longer zoom.
