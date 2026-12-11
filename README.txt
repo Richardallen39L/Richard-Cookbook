@@ -1,9 +1,12 @@
-Richard Cookbook 5.19.2  (shell and UI kit)
+Richard Cookbook 5.19.3  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.19.3: ingredient ▲ ▼ arrows: after each click the list scrolls so the moved line's arrow is back under the pointer or finger,
+          so clicking the same spot 6 times moves the line 6 places (at the very top or bottom of the list it may drift a row).
+          Quick repeat taps on the tablet no longer zoom.
   5.19.2: a recipe used as an ingredient can be given in g as well as batches (choose g in the unit box): the grams are divided by
           the batch weight (its ingredients in g, kg, ml, l added up), so 10 g of a 255 g Assaisonnement is 0.039 batch everywhere.
   5.19.1: floating 💾 Save at the bottom right while editing (recipes, cheese, notes) whenever the Save buttons are scrolled

@@ -503,14 +503,26 @@ function drawRows() {
     const am = e.target.closest('.aimk'); if (am) { delete d.ingredients[+am.closest('tr').dataset.n].ai; dirty = true; drawRows(); return; }
     const b = e.target.closest('button[data-act]'); if (!b) return;
     const n = +b.closest('tr').dataset.n, a = b.dataset.act; dirty = true;
+    const y0 = (a === 'up' || a === 'down') ? b.getBoundingClientRect().top : null;   // 5.19.3: where the clicked arrow was on screen
     V.mv = (a === 'up' || a === 'down') ? d.ingredients[n] : null;   // the line stays highlighted while it moves
     if (a === 'del') d.ingredients.splice(n, 1);
     if (a === 'up' && n > 0) [d.ingredients[n - 1], d.ingredients[n]] = [d.ingredients[n], d.ingredients[n - 1]];
     if (a === 'down' && n < d.ingredients.length - 1) [d.ingredients[n + 1], d.ingredients[n]] = [d.ingredients[n], d.ingredients[n + 1]];
     drawRows(); refreshRef();
-    if (a === 'up' || a === 'down') { const tr = $('#e-rows tr.mvsel'); if (tr) { const fb = $('button[data-act="' + a + '"]', tr); if (fb) fb.focus({ preventScroll: true }); if (tr.scrollIntoView) tr.scrollIntoView({ block: 'nearest' }); } }   // 5.9.0: keep clicking the same arrow
+    if (a === 'up' || a === 'down') { const tr = $('#e-rows tr.mvsel'); if (tr) { const fb = $('button[data-act="' + a + '"]', tr); if (fb) { fb.focus({ preventScroll: true }); keepUnder(fb, y0); } } }   // 5.19.3: the arrow follows the line, so the next click moves it again
   };
   unkNote(); mvBar();
+}
+/* 5.19.3: scroll so the moved line's arrow is back where the clicked one was (under the pointer or finger).
+   The list box (.tscroll) takes the scroll first, then the page; at the very top or bottom it does what it can. */
+function keepUnder(el, y0) {
+  if (y0 == null) return;
+  let dy = el.getBoundingClientRect().top - y0;
+  for (let p = el.parentElement; p && Math.abs(dy) >= 1; p = p.parentElement) {
+    const cs = getComputedStyle(p); if (!/(auto|scroll)/.test(cs.overflowY) || p.scrollHeight <= p.clientHeight) continue;
+    const before = p.scrollTop; p.scrollTop = before + dy; dy -= p.scrollTop - before;
+  }
+  if (Math.abs(dy) >= 1) { const before = window.scrollY; window.scrollBy(0, dy); dy -= window.scrollY - before; }
 }
 /* 5.9.0: no move bar. The moved line stays highlighted and keeps the focus on the arrow you clicked, so you click it again
    (or press Enter / Space, or Alt+Up / Alt+Down) until the line is where you want it. */
