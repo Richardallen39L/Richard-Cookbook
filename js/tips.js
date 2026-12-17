@@ -4,7 +4,7 @@
   const BY_ID = {
     'b-new': 'Create a new recipe on this tab', 'b-search': 'Search every tab and the notes', 'b-nav': 'Show or hide the recipe list', 'nav-back': 'Go back to the previous recipe', 'nav-fwd': 'Go forward again',
     'a-edit': 'Edit this recipe', 'a-dup': 'Make a copy of this recipe that you can change', 'a-fav': 'Mark or unmark this recipe as a favourite', 'a-hist': 'See earlier saved versions and bring one back',
-    'a-print': 'Print this recipe', 'a-del': 'Move this recipe to the Trash (it can be brought back)', 'mk-start2': 'Start a make of this recipe: scale it, weigh each sausage and log turns',
+    'a-print': 'Print this recipe at the amounts shown, or choose Save as PDF as the printer', 'a-del': 'Move this recipe to the Trash (it can be brought back)', 'mk-start2': 'Start a make of this recipe: scale it, weigh each sausage and log turns',
     'mk-cancel2': 'Stop the make in progress without saving it', 'mk-past': 'Record a make you did earlier', 'sum-more': 'Show or hide the detail behind weight, salt and fat',
     'b-quit': 'Save everything and close Richard Cookbook', 'b-salt': 'Check the salt % of every recipe against its target', 'b-fat': 'See the fat % of every recipe', 'b-ranges': 'The target salt ranges for sausages',
     'b-refs': 'Your reference tables', 'b-settings': 'All settings in one place', 'mi-new': 'Create a new recipe on this tab', 'mi-search': 'Search every tab and the notes', 'mi-list': 'Show or hide the recipe list',

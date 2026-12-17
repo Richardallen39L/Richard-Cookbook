@@ -399,6 +399,28 @@ table.bk .bkname{min-width:240px;width:100%}table.bk tr.bkdone{opacity:.65}table
 .bkviews{flex-wrap:wrap;gap:6px}.bkchip{padding:3px 10px;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}.bkchip.on{background:var(--accent-soft);border-color:var(--blue)}
 .bkbar{height:8px;border-radius:4px;background:var(--grey-bg);overflow:hidden;margin:6px 0}.bkbar div{height:100%;background:var(--blue)}
 .bkcmp{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-height:60vh;overflow:auto}
+/* 5.20.0 printing and Save as PDF: the page only, in black on white. The dark theme's colours are swapped here, so anything
+   drawn from them prints dark. Keep this block last: it has to win over the screen rules above. */
+@media print{
+  @page{margin:15mm 14mm;@top-left{content:""}@top-center{content:""}@top-right{content:""}@bottom-left{content:""}@bottom-center{content:""}@bottom-right{content:""}}
+  :root,.cb{color-scheme:light;--bg:#fff;--panel:#fff;--ink:#111;--muted:#444;--line:#bbb;--accent:#111;--accent-ink:#111;--accent-soft:#fff;--title:#111;--blue:#1d4468;
+    --ok:#111;--ok-bg:#fff;--warn:#111;--warn-bg:#fff;--bad:#111;--bad-bg:#fff;--grey-bg:#eee;--input:#fff;--shadow:none;--navy:#111;--mid:#444;--pale:#eee}
+  .noprint,header.top,#app aside,#sync,#banner,.toast,.overlay,#fab-save,#origpane,.backbar,.upfi,button,.btn{display:none!important}
+  html,body,#app,#main,#main.savedmake{display:block;height:auto;overflow:visible;background:#fff!important;color:#111}
+  #main{padding:0;margin:0;max-width:none;width:auto}
+  #main .card,#main.savedmake .card{border:0;border-radius:0;box-shadow:none;background:#fff;padding:0;margin:0 0 14px}
+  #main h1{color:#111;font-size:24px;margin:0 0 2px}
+  .card h2{color:var(--blue);break-after:avoid}
+  #print-scale{margin:0 0 12px;color:#111;font-weight:600}
+  #main .saltline,#main .saltline *{color:#111!important}
+  thead{display:table-header-group} tr,li{break-inside:avoid} p,li{orphans:2;widows:2}
+  #main ol{padding-left:34px}
+  .cb details:not([open]){display:none}
+  .bookline a,a.sublink{color:inherit;text-decoration:none}
+  /* a make in progress prints as a clean recipe; a saved make keeps its ticks and times */
+  #main:not(.savedmake) .tk,#main:not(.savedmake) .stts,#main:not(.savedmake) .stp input{display:none}
+  #main:not(.savedmake) tr.done td,#main:not(.savedmake) li.done .stt{color:#111!important;text-decoration:none!important}
+}
 </style>
 </head>
 <body>
@@ -414,7 +436,7 @@ table.bk .bkname{min-width:240px;width:100%}table.bk tr.bkdone{opacity:.65}table
       <button class="mi" data-click="a-dup">Duplicate</button>
       <button class="mi" data-click="a-fav">Favourite on/off</button>
       <button class="mi" data-click="a-hist">History</button>
-      <button class="mi" data-click="a-print">Print</button>
+      <button class="mi" data-click="a-print">Print / Save as PDF</button>
       <button class="mi sep" data-click="a-del">Delete recipe</button></div></div>
     <div class="menu" data-menu="view"><button class="mbtn" aria-haspopup="true">View</button><div class="mpanel" hidden>
       <button class="mi" id="mi-list">Show or hide the recipe list</button>

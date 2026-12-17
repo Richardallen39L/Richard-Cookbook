@@ -48,12 +48,12 @@ function renderRecipe() {
         <button class="btn small ${r.favorite ? 'on' : ''}" id="a-fav">${r.favorite ? '★ Favourite' : '☆ Favourite'}</button>
         <button class="btn small" id="a-edit">✎ Edit</button>
         <button class="btn small" id="a-dup">Duplicate</button>
-        <button class="btn small" id="a-print">Print</button>
+        <button class="btn small" id="a-print">Print / PDF</button>
         <button class="btn small" id="a-hist">History</button>
         <button class="btn small danger" id="a-del">Delete</button>
       </div>
     </div>
-    <div class="sumbar ${sumOpen() ? '' : 'compact'}" id="sumbar"><div class="saltline" id="wtline"></div><div class="saltline" id="saltline"></div><div class="saltline" id="fatline"></div><div class="saltline" id="upfline" style="display:none"></div><button class="btn small noprint" id="sum-more" title="Show or hide the detail under weight, salt and fat">${sumOpen() ? 'Details ▴' : 'Details ▾'}</button></div>
+    <div class="sumbar ${['sausage', 'pate'].includes(collOf(r)) ? '' : 'noprint '}${sumOpen() ? '' : 'compact'}" id="sumbar"><div class="saltline" id="wtline"></div><div class="saltline" id="saltline"></div><div class="saltline" id="fatline"></div><div class="saltline" id="upfline" style="display:none"></div><button class="btn small noprint" id="sum-more" title="Show or hide the detail under weight, salt and fat">${sumOpen() ? 'Details ▴' : 'Details ▾'}</button></div>
   </div>
   ${run ? '<div id="mk-bar" class="mvbar noprint"></div>' : ''}
   <div class="mkbtns noprint" ${savedView ? 'hidden' : ''}><button class="btn primary" id="mk-start2" type="button" ${run ? 'disabled' : ''}>☑ Start Make</button> <button class="btn danger" id="mk-cancel2" type="button" ${run ? '' : 'disabled'}>Cancel</button> <button class="btn" id="mk-past" type="button" ${run ? 'disabled' : ''}>Past make…</button></div>
@@ -222,7 +222,8 @@ function drawAmounts(r) {
   const f = factorOf(r), c = calc(r, f), base = calc(r, 1);
   const sv = $('#sc-serves'), bs = SUB.servesOf(recipeById(r.id) || r); if (sv && bs && document.activeElement !== sv) sv.value = r1(bs * f);   // 5.17.1
   const fe = $('#sc-factor'); if (fe) fe.textContent = '× ' + fmtNum(f, 3) + ' · batch ≈ ' + fmtNum(c.total) + ' g';
-  const ps = $('#print-scale'); if (ps) ps.textContent = 'Scaled × ' + fmtNum(f, 3) + ' · batch ≈ ' + fmtNum(c.total) + ' g' + (r.ingredients.some(i => i._sub) ? ' · pork loin + back fat instead of shoulder / belly' : '');
+  const ps = $('#print-scale'); if (ps) ps.textContent = (bs ? 'Serves ' + fmtNum(r1(bs * f), 1) : '') + (Math.abs(f - 1) < 1e-6 ? '' : (bs ? ' (scaled × ' + fmtNum(f, 3) + ' from a recipe for ' + fmtNum(bs, 1) + ')' : 'Scaled × ' + fmtNum(f, 3) + ' from the written recipe')) + (r.ingredients.some(i => i._sub) ? ' · pork loin + back fat instead of shoulder / belly' : '');
+  if (ps) ps.textContent = ps.textContent.replace(/^ · /, '');
   const sa = collOf(r) === 'sausage', run = curRun(r.id), keys = ingKeys(r), ncol = (sa ? 5 : 4) + (run ? 1 : 0);
   let h = '<table><thead><tr>' + (run ? '<th class="tk"></th>' : '') + '<th>Ingredient</th><th class="num">Amount</th><th>Unit</th>' + (sa ? '<th class="num">% of meat</th>' : '') + '<th>Note</th></tr></thead><tbody>', last = null;
   r.ingredients.forEach((i, ix) => {
