@@ -43,7 +43,14 @@ function navButtons() {
     el.disabled = j < 0; el.title = j < 0 ? w + ' (nothing further)' : w + ' to “' + navName(NAV.h[j]) + '”  (Alt+' + (st < 0 ? 'Left' : 'Right') + ')';
   });
 }
+/* 5.19.8: the browser names a saved PDF after the page title, so the title is the open recipe, cheese or note. It is set when
+   the page is drawn, not when Print is pressed, so Ctrl+P and the tablet and phone print menus get it too. */
+function setTitle(name) {
+  const t = String(name || '').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim();   // characters a file name cannot have
+  document.title = t || 'Richard Cookbook v' + VERSION;
+}
 function render() {
+  setTitle();
   showBanner();
   if (needWelcome()) { renderTabs(); renderList(); renderWelcome(); return; }
   { const op = $('#origpane'); if (op) op.remove(); if (V.page !== 'new') V.imp = null; }
@@ -61,7 +68,6 @@ function render() {
 /* ====================== tabs ====================== */
 function renderTabs() {
   document.querySelector('header.top h1').innerHTML = 'Richard Cookbook <small class="hver">v' + VERSION + '</small>';
-  document.title = 'Richard Cookbook v' + VERSION;
   const on = c => V.coll === c && ['recipe','new','note','plog','cheese','library','parties'].includes(V.page), ALT = ['library', 'parties', 'notes'];
   const short = c => { const full = c[1], m = /^(\S+)\s+(.*)$/.exec(full), emo = m && !/[A-Za-z]/.test(m[1]) ? m[1] + ' ' : '', name = m && emo ? m[2] : full; return emo + ({ 'Dinner Parties': 'Parties' }[name] || name.split(/\s+/)[0].replace(/[&,]$/, '')); };
   const tb = document.querySelector('header .tbar'), tabs = $('#tabs');

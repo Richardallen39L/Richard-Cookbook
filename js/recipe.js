@@ -30,7 +30,7 @@ function renderRecipe() {
   const m = $('#main');
   const r0 = (recipeById(V.id) && collOf(recipeById(V.id)) === V.coll ? recipeById(V.id) : null) || S.recipes.find(x => collOf(x) === V.coll);
   if (!r0) { m.innerHTML = '<div class="empty">No recipes in this tab yet.<br><br><button class="btn primary" id="first-new">＋ Add a recipe</button></div>'; $('#first-new').onclick = newRecipe; return; }
-  V.id = r0.id;
+  V.id = r0.id; setTitle(r0.name);
   if (V.edit) return renderEditor();
   if (V.viewMake) { const vx = madeList(r0.id).find(h => h.id === V.viewMake); if (vx) scaleState[r0.id] = vx.sc ? clone(vx.sc) : { mode: 'total', ing: '', target: null, total: vx.total, sub: !!vx.sub }; else V.viewMake = null; }
   const sc = getScale(r0); if (sc.sub && !canSub(r0)) sc.sub = false;

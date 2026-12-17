@@ -11,7 +11,7 @@ function renderNote() {
   if (V.edit && V.draft) return renderNoteEditor();
   const n = S.notes.find(x => x.id === V.noteId) || S.notes[0];
   if (!n) { m.innerHTML = '<div class="empty">No notes yet.<br><br><button class="btn primary" id="first-note">＋ Add a note</button></div>'; $('#first-note').onclick = newNote; return; }
-  V.noteId = n.id; m.style.setProperty('--cat', catColour(n.kind));
+  V.noteId = n.id; setTitle(n.title); m.style.setProperty('--cat', catColour(n.kind));
   m.innerHTML = `<div class="rhead"><h1>${esc(n.title)}</h1>
     <div class="actions noprint"><button class="btn small" id="n-edit">✎ Edit</button><button class="btn small" id="n-print">Print</button><button class="btn small danger" id="n-del">Delete</button></div>
     <div class="meta"><span class="pill">${esc(n.kind)}</span> &nbsp;Last saved ${esc(n.updated_at)}</div></div>
