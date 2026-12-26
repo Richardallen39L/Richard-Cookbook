@@ -1,9 +1,10 @@
-Richard Cookbook 5.20.0  (shell and UI kit)
+Richard Cookbook 5.20.1  (shell and UI kit)
 
 What this is
   Recipe Book 4.0.0 with the new Office-style menu bar (File, Edit, View, Make, Tools, Settings, Help),
   a dark blue theme, a global text-size setting (default Large) and a new app identity.
   Functions are unchanged.
+  5.20.1: Filter drop-downs (Origin and the rest) stay scrolled where they were when you tick a box, instead of jumping to the top.
   5.20.0: Printing and Save as PDF give a clean page: the scaled recipe only, black on white, with no menus, buttons or recipe list.
   5.19.8: Print > Save as PDF: the file is named after the recipe, cheese or note (the page title now follows what is open).
   5.19.7: Search: one click opens a result (leaving the Words box no longer redraws the results under the click).

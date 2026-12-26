@@ -95,7 +95,14 @@ const FB = (function () {
     }));
     if (st.sort !== 'az') chips.push('<span class="fchip fsort" data-cg="sort">' + esc((SORTS.find(s => s[0] === st.sort) || ['', ''])[1]) + ' ✕</span>');
     if (chips.length) h += '<div class="fchips">' + chips.join('') + '<a id="fb-clear">Clear filters</a></div>';
+    /* 5.20.1: a tick redraws the drop-down; keep it scrolled where it was, with the ticked line under the pointer even if the chips row grew */
+    const old = el.querySelector('.fpop'), keep = old && el.dataset.pop === st.open ? old.scrollTop : 0, foc = old && old.contains(document.activeElement) ? document.activeElement : null;
+    const same = foc && (foc.dataset.fv != null ? i => i.dataset.fv === foc.dataset.fv : foc.name === 'fb-sort' ? i => i.value === foc.value : null), y = same ? foc.getBoundingClientRect().top : 0;
     el.innerHTML = h + pop;   // the drop-down opens below the chips, so they stay clickable
+    el.dataset.pop = st.open;
+    const now = el.querySelector('.fpop');
+    if (now && keep) now.scrollTop = keep;
+    if (now && same) { const i = [...now.querySelectorAll('input')].find(same); if (i) { i.focus({ preventScroll: true }); now.scrollTop += i.getBoundingClientRect().top - y; } }
   }
   document.addEventListener('click', e => {
     const el = document.getElementById('fbar'); if (!el || el.hidden) return;
