@@ -3,7 +3,7 @@
 const CURE_SALT = 0.9375, CURE_NITRITE = 0.0625;      // Cure #1: 93.75% salt, 6.25% sodium nitrite
 const CURE2_SALT = 0.8975, CURE2_NITRATE = 0.04;      // Cure #2: 89.75% salt, 6.25% sodium nitrite, 4% sodium nitrate
 const units = () => (S && S.settings.units) || {g:1};
-const targets = () => (S && S.settings.salt_targets) || {fresh:[1.5,1.8], cured:[2,2.5]};
+const targets = () => Object.assign({fresh:[1.5,1.8], cured:[2,2.5], dry:[3,3.6]}, S && S.settings.salt_targets);   // dry = dry-fermented (5.20.2)
 function gramsOf(i, f) {
   if (i.amount == null || isNaN(i.amount)) return null;
   const u = units()[String(i.unit || '').trim().toLowerCase()];
@@ -436,8 +436,8 @@ function drawSaltLine(r, f, c) {
     return;
   }
   if (p == null) { el.innerHTML = '<span class="rng">Total Salt - add a meat weight to work it out</span>'; return; }
-  const cls = p > t[1] ? 'bad' : 'good';   // green when in range or below, red when above
-  el.innerHTML = '<span class="tot ' + cls + '"><b>Total Salt ' + fmtNum(p, 2) + '%</b></span> <span class="rng">- range for this type ' + t[0] + ' - ' + t[1] + '%</span>';
+  const lowDry = FERM.classOf(r) === 'dry' && p < t[0], cls = p > t[1] || lowDry ? 'bad' : 'good';   // green when in range or below, red when above; dry-fermented is red when low too, because the salt is a safety hurdle
+  el.innerHTML = '<span class="tot ' + cls + '"><b>Total Salt ' + fmtNum(p, 2) + '%' + (lowDry ? ' (too low)' : '') + '</b></span> <span class="rng">- range for this type ' + t[0] + ' - ' + t[1] + '%</span>';
 }
 function calc(r, f) {
   f = f == null ? 1 : f; r = SUB.expand(r);   // 5.17.0: recipes used as ingredients count too
@@ -454,7 +454,7 @@ function calc(r, f) {
   }
   const basis = r.salt_basis === 'total' ? total : meat;
   const pct = basis > 0 ? salt / basis * 100 : null;
-  const t = targets()[r.salt_class];
+  const t = targets()[FERM.classOf(r)];
   let status = 'na';
   if (r.salt_class !== 'none' && t) {
     if (unknown.length) status = 'unknown';

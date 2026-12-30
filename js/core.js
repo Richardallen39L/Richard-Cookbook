@@ -30,7 +30,7 @@ const SR = () => S.recipes.filter(r => collOf(r) === 'sausage');
 const scaleState = {};      // per-recipe scaling, kept in memory only
 let dirty = false;
 
-const VERSION = '5.20.1';
+const VERSION = '5.20.2';
 const CFG=window.RECIPE_CFG||{clientId:''};
 const dev=(location.hash.match(/dev=(\w+)/)||[])[1]||'main';
 const SimDrive={async _w(){if(localStorage.getItem('sim:offline'))throw new Error('offline');await new Promise(r=>setTimeout(r,20))},
@@ -271,7 +271,7 @@ function normRecipe(r) {
   r.category = String(r.category || '').trim();
   if (!VALID_TAB.test(r.collection || '')) r.collection = 'sausage';
   r.source = String(r.source || '').trim();
-  if (!['fresh', 'cured', 'none'].includes(r.salt_class)) r.salt_class = 'fresh';
+  if (!['fresh', 'cured', 'dry', 'none'].includes(r.salt_class)) r.salt_class = 'fresh';
   if (r.salt_basis !== 'total') r.salt_basis = 'meat';
   if (r.collection !== 'sausage') r.salt_class = 'none';
   r.cure_method = ['mixed', 'dry', 'brine'].includes(r.cure_method) ? r.cure_method : '';

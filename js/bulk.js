@@ -94,7 +94,7 @@ const BULK = (function () {
       r.dup = m; seen.push({ r: Object.assign({ source: '' }, r.d), sig: sig(r.d), batch: r.file });
       if (r.it.multi) r.st = 'open';
       else if (!r.d.ingredients.length) r.st = 'open';
-      else if (hasCure(r.d) || (r.it.devOnly || []).some(x => CURE_RX.test(x)) || CURE_RX.test(r.text || '') || r.d.collection === 'sausage' && r.d.salt_class === 'cured') r.st = 'cure';
+      else if (hasCure(r.d) || (r.it.devOnly || []).some(x => CURE_RX.test(x)) || CURE_RX.test(r.text || '') || r.d.collection === 'sausage' && (r.d.salt_class === 'cured' || r.d.salt_class === 'dry')) r.st = 'cure';
       else if (m && m.lvl === 2) r.st = 'same';
       else if (m) r.st = 'maybe';
       else r.st = 'new';

@@ -178,7 +178,7 @@ function bindSaus(r0) {
     }
     if (b.dataset.cturn != null) { (run.cure.turns = run.cure.turns || []).push(Date.now()); putRun(run); refresh(); return; }
     if (b.dataset.cclose != null) {
-      if (!(await confirmBox('<h3>Finish curing?</h3><p>The weights stay in this make; the calendar events still to come are removed.</p>', 'Finish curing'))) return;
+      if (!(await confirmBox('<h3>Finish curing?</h3><p>The weights stay in this make; the calendar events still to come are removed.</p>' + FERM.closeWarning(r0, run), 'Finish curing'))) return;
       run.cure.closed = Date.now();
       if (run.cure.cal && Drive.calRemove) { try { const today = fmtD(Date.now()), fut = run.cure.cal.items.filter(i => i.date > today); if (fut.length) { await Drive.calRemove(run.cure.cal.calId, fut.map(i => i.id)); run.cure.cal.items = run.cure.cal.items.filter(i => i.date <= today); toast(fut.length + ' future calendar events removed'); } } catch (er) { toast('Could not remove future calendar events: ' + (er.message || er), true); } }
       putRun(run); refresh(); return;
@@ -233,7 +233,7 @@ function makeCardHTML(r, run) {
   let h = '<div class="card noprint" id="mk-card"><h2>Make log</h2>';
   if (!run) h += '<p><button class="btn primary" id="mk-start" type="button">☑ Start a make</button> <span class="muted">Tick off the ingredients and method steps as you go, then save the result and your notes. Each make is kept in Drive, so it works from the PC and the tablet.</span></p>';
   const curing = L.filter(x => x.cure && x.cure.saus && x.cure.saus.length && !x.cure.closed);
-  if (curing.length) h += '<h3 style="margin:12px 0 2px">Curing now</h3>' + curing.map(x => '<div class="nt"><b>' + esc(fmtS(x.start)) + '</b> · ' + esc(sausSummary(x)) + ' <button class="btn small primary" data-open="' + x.id + '" type="button">Open</button></div>').join('');
+  if (curing.length) h += '<h3 style="margin:12px 0 2px">Curing now</h3>' + curing.map(x => '<div class="nt"><b>' + esc(fmtS(x.start)) + '</b> · ' + esc(sausSummary(x)) + FERM.badge(x) + ' <button class="btn small primary" data-open="' + x.id + '" type="button">Open</button></div>').join('');
   const les = L.filter(x => String(x.imp || '').trim() || String(x.mist || '').trim());
   if (les.length) h += '<details class="mk-old" open><summary><b>Lessons from earlier makes</b> <span class="muted">(' + les.length + ' with improvements or mistakes noted)</span></summary>' + les.map(x => '<div class="nt"><b>' + esc(fmtDT(x.start)) + '</b>' + fld('Improvements', x.imp) + fld('Mistakes', x.mist) + '</div>').join('') + '</details>';
   if (run) {
@@ -243,7 +243,7 @@ function makeCardHTML(r, run) {
       + ta('Observations', 'obs') + ta('Mistakes', 'mist') + ta('Improvements', 'imp') + ta('Notes', 'notes')
       + '<p><button class="btn primary" id="mk-save" type="button">Save make</button> <button class="btn" id="mk-cancel" type="button">Cancel make</button></p></div>';
   }
-  if (L.length) h += '<h3 style="margin:12px 0 2px">Earlier makes (' + L.length + ')</h3>' + L.map((x, i) => '<details class="mk-old"><summary><b>' + esc(fmtDT(x.start)) + '</b>' + (x.score !== '' && x.score != null ? ' · ' + esc(x.score) + '/10' : '') + (x.weight ? ' · ' + esc(x.weight) + ' g made' : '') + (x.total ? ' <span class="muted">(batch ≈ ' + Math.round(x.total) + ' g)</span>' : '') + (x.cure && x.cure.saus && x.cure.saus.length ? ' <span class="muted">· ' + esc(sausSummary(x)) + '</span>' : '') + '</summary>'
+  if (L.length) h += '<h3 style="margin:12px 0 2px">Earlier makes (' + L.length + ')</h3>' + L.map((x, i) => '<details class="mk-old"><summary><b>' + esc(fmtDT(x.start)) + '</b>' + (x.score !== '' && x.score != null ? ' · ' + esc(x.score) + '/10' : '') + (x.weight ? ' · ' + esc(x.weight) + ' g made' : '') + (x.total ? ' <span class="muted">(batch ≈ ' + Math.round(x.total) + ' g)</span>' : '') + (x.cure && x.cure.saus && x.cure.saus.length ? ' <span class="muted">· ' + esc(sausSummary(x)) + '</span>' : '') + FERM.badge(x) + '</summary>'
     + fld('Observations', x.obs) + fld('Mistakes', x.mist) + fld('Improvements', x.imp) + fld('Notes', x.notes)
     + '<p><button class="btn small primary" data-open="' + x.id + '" type="button">Open</button> <button class="btn small" data-mrep="' + i + '" type="button">Report</button> <button class="btn small danger" data-mdel="' + i + '" type="button">Delete</button></p></details>').join('');
   else if (!run) h += '<p class="muted">No makes saved yet.</p>';
@@ -258,7 +258,7 @@ function makeReportHtml(h) {
     + '<h3>Ingredients</h3><table><tr><th></th><th>Ingredient</th><th>Amount</th><th>Unit</th></tr>' + ing + '</table>'
     + (h.mise ? '<p>Mise en place: all ingredients ready at ' + fmtHM(h.mise) + '</p>' : '')
     + (st ? '<h3>Method</h3><table><tr><th></th><th>Step</th><th>Done at</th></tr>' + st + '</table>' : '')
-    + sausReportHtml(h)
+    + FERM.reportHtml(h) + sausReportHtml(h)
     + fl('Observations', h.obs) + fl('Mistakes', h.mist) + fl('Improvements', h.imp) + fl('Notes', h.notes);
 }
 function bindMake(r0, r, run) {
@@ -289,7 +289,7 @@ function bindMake(r0, r, run) {
     ts.textContent = c.checked && rn && rn.st[c.dataset.sk] ? '✓ ' + fmtHM(rn.st[c.dataset.sk]) : '';
     drawMakeBar(r);
   };
-  bindSaus(r0);
+  bindSaus(r0); FERM.bind(r0);
   const b1 = $('#mk-start2'), b2 = $('#mk-cancel2'), b3 = $('#mk-past'); if (b1) b1.onclick = () => startMake(r0); if (b2) b2.onclick = () => cancelMake(r0); if (b3) b3.onclick = () => pastMake(r0);
   const card = $('#mk-card'); if (!card) return;
   const delMake = async x => {
@@ -324,7 +324,7 @@ function bindMake(r0, r, run) {
         ing: rn.ing, st: rn.st,
         ings: rr.ingredients.map((i, k) => ({ grp: i.grp || '', name: i.name, amount: i.amount == null ? null : Math.round(i.amount * f * 1000) / 1000, unit: i.unit || '', done: !!rn.ing[keys[k]] })),
         steps: methodSteps(rr).map((t, n) => ({ t, done: rn.st[n] || null })), mise: rn.st.mise || null,
-        cure,
+        cure, ferm: rn.ferm || null,
         score: fin.score || '', weight: fin.weight || '', obs: fin.obs || '', mist: fin.mist || '', imp: fin.imp || '', notes: fin.notes || ''
       };
       const nm = fmtDT(rec.start).replace(':', '') + ' ' + String(r0.name).replace(/[\\/:*?"<>|]/g, '-').slice(0, 60);

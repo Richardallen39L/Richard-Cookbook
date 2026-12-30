@@ -317,7 +317,7 @@ function saltRowsFor(tab) {
 }
 function renderSalt() {
   const tab = V.salt.tab, all = saltRowsFor(tab), bad = all.filter(x => x.saus ? (x.lvl === 'low' || x.lvl === 'high') : x.lvl === 'high');
-  const shown = sortRows('salt', V.onlyBad ? bad : all, { name: x => x.r.name.toLowerCase(), tab: x => TAB_ORDER(x.c), cat: x => (x.r.category || '').toLowerCase(), rule: x => x.saus ? x.r.salt_class : 'zzz', pct: x => x.pct, level: x => LEVEL_RANK[x.lvl] });
+  const shown = sortRows('salt', V.onlyBad ? bad : all, { name: x => x.r.name.toLowerCase(), tab: x => TAB_ORDER(x.c), cat: x => (x.r.category || '').toLowerCase(), rule: x => x.saus ? FERM.classOf(x.r) : 'zzz', pct: x => x.pct, level: x => LEVEL_RANK[x.lvl] });
   const fixable = bad.filter(x => x.saus);
   const cnt = { low: 0, med: 0, high: 0, na: 0 }; all.forEach(x => cnt[x.lvl === 'ok' ? 'med' : x.lvl]++);
   const onlySaus = tab === 'sausage';
@@ -325,11 +325,11 @@ function renderSalt() {
   <div class="rhead"><h1>Salt report</h1>
     <div class="actions"><label class="muted" style="margin-right:6px">Tab ${tabSelectHtml('s-tab', tab)}</label><button class="btn ${V.onlyBad ? 'on' : ''} small" id="s-only">${V.onlyBad ? 'Showing: ' + (onlySaus ? 'out of range' : 'high salt') + ' only' : 'Showing: all recipes'}</button>
       ${fixable.length ? '<button class="btn primary small" id="s-fixall">Fix all ' + fixable.length + ' out of range…</button>' : ''}</div></div>
-  <p class="help">${onlySaus ? `Targets: fresh sausage ${targets().fresh.join('–')}% · cured / smoked ${targets().cured.join('–')}% (change them in Settings). Salt is measured against meat + fat (or the whole mix for puddings) and counts 93.75% of any Cure #1 and 89.75% of any Cure #2.
+  <p class="help">${onlySaus ? `Targets: fresh sausage ${targets().fresh.join('–')}% · cured / smoked ${targets().cured.join('–')}% · dry-fermented ${targets().dry.join('–')}% (change them in Settings). Salt is measured against meat + fat (or the whole mix for puddings) and counts 93.75% of any Cure #1 and 89.75% of any Cure #2.
   <b>${cnt.med}</b> within target · <b>${bad.length}</b> out of range · ${all.length - cnt.med - bad.length} not checked.` : `Salt as grams per 100 g of the ingredients that have a weight, judged against the traffic-light limits in Settings (sausage recipes are judged against their own ranges). <b>${cnt.low}</b> low · <b>${cnt.med}</b> medium · <b>${cnt.high}</b> high · ${cnt.na} without a figure. Click a column heading to sort.`}</p>
   <div class="card"><table><thead><tr>${thSort('salt', 'name', 'Recipe')}${thSort('salt', 'tab', 'Tab')}${thSort('salt', 'cat', 'Category')}${thSort('salt', 'rule', 'Rule')}${thSort('salt', 'pct', 'Salt', 'num')}<th>Target</th>${thSort('salt', 'level', 'Status')}<th></th></tr></thead><tbody>
   ${shown.map(x => { const r = x.r; return `<tr><td><a href="#" data-open="${r.id}">${esc(r.name)}</a></td><td class="muted">${esc(COLL_NAME[x.c] || x.c)}</td><td class="muted">${esc(r.category || '')}</td>
-    <td class="muted">${!x.saus || r.salt_class === 'none' ? '–' : r.salt_class === 'fresh' ? 'Fresh' : 'Cured / smoked'}</td>
+    <td class="muted">${!x.saus || r.salt_class === 'none' ? '–' : r.salt_class === 'fresh' ? 'Fresh' : FERM.classOf(r) === 'dry' ? 'Dry-fermented' : 'Cured / smoked'}</td>
     <td class="num">${x.saus ? (x.k.status === 'na' ? '–' : x.k.status === 'unknown' ? '?' : fmtPct(x.pct)) : (x.pct == null ? '–' : fmtNum(r2(x.pct), 2) + '%')}</td>
     <td class="muted" style="white-space:nowrap">${x.saus ? (x.k.target && r.salt_class !== 'none' ? x.k.target.join('–') + '%' : '') : '≤' + otherTargets(x.c).low + ' / >' + otherTargets(x.c).high}</td>
     <td>${x.saus ? (x.k.status === 'na' ? '<span class="muted">no rule</span>' : '<span class="badge ' + x.k.status + '">' + ({ ok: 'OK', low: 'Low', high: 'High', unknown: 'Cure salt unknown', nodata: 'No meat weight' }[x.k.status]) + '</span>') : (x.lvl === 'na' ? '<span class="muted">no figure</span>' : '<span class="badge ' + { low: 'lo', med: 'md', high: 'hi' }[x.lvl] + '">' + LEVEL_TXT[x.lvl] + (x.unk ? ' so far' : '') + '</span>')}</td>
@@ -378,11 +378,11 @@ function renderFat() {
 /* ====================== salt ranges page ====================== */
 function renderRanges() {
   const t = targets(), fmtR = a => a[0] + ' - ' + a[1] + '%';
-  const ruleOf = r => r.salt_class === 'none' ? 'none' : r.salt_class + '|' + r.salt_basis;
+  const ruleOf = r => r.salt_class === 'none' ? 'none' : FERM.classOf(r) + '|' + r.salt_basis;
   const ruleText = k => {
     if (k === 'none') return { range: 'No salt range', note: 'brines, surface cures, recipes with no set amount' };
     const [c, b] = k.split('|');
-    return { range: fmtR(t[c]), note: (c === 'fresh' ? 'fresh-sausage rule' : 'cured / smoked rule') + (b === 'total' ? ', measured on the whole mix' : '') };
+    return { range: fmtR(t[c]), note: (c === 'fresh' ? 'fresh-sausage rule' : c === 'dry' ? 'dry-fermented rule' : 'cured / smoked rule') + (b === 'total' ? ', measured on the whole mix' : '') };
   };
   const count = f => SR().filter(f).length;
   const cats = {}; SR().forEach(r => (cats[r.category || 'Uncategorised'] = cats[r.category || 'Uncategorised'] || []).push(r));
@@ -390,7 +390,8 @@ function renderRanges() {
   <p class="help">The salt level each type of product is checked against, as a percentage of the meat + fat in the recipe (the whole mix for puddings). Each recipe is checked against the range for its type; you choose a recipe's type when you edit it.</p>
   <div class="card"><h2>The ranges</h2><table><thead><tr><th>Type of product</th><th>Salt range</th><th>Recipes</th></tr></thead><tbody>
     <tr><td><b>Fresh sausage</b></td><td><b>${fmtR(t.fresh)}</b></td><td>${count(r => r.salt_class === 'fresh')}</td></tr>
-    <tr><td><b>Cured / smoked</b> <span class="muted">(including Cure #1 / #2 salt)</span></td><td><b>${fmtR(t.cured)}</b></td><td>${count(r => r.salt_class === 'cured')}</td></tr>
+    <tr><td><b>Cured / smoked</b> <span class="muted">(including Cure #1 / #2 salt)</span></td><td><b>${fmtR(t.cured)}</b></td><td>${count(r => FERM.classOf(r) === 'cured')}</td></tr>
+    <tr><td><b>Dry-fermented</b> <span class="muted">(salami, saucisson: eaten raw, including Cure salt)</span></td><td><b>${fmtR(t.dry)}</b></td><td>${count(r => FERM.classOf(r) === 'dry')}</td></tr>
     <tr><td><b>No range</b> <span class="muted">(brines, surface cures)</span></td><td class="muted">none</td><td>${count(r => r.salt_class === 'none')}</td></tr>
   </tbody></table></div>
   <div class="card"><h2>By category</h2><table><thead><tr><th>Category</th><th>Salt range</th><th>Recipes</th></tr></thead><tbody>`;

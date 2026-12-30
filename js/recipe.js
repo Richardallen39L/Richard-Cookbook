@@ -81,6 +81,7 @@ function renderRecipe() {
   ${collOf(r) === 'sausage' ? '<div class="card" id="checks-card" style="display:none"><h2>Salt &amp; cure check</h2><div id="checks"></div></div>' : '<div class="card" id="saltan-card" style="display:none"><h2>Salt analysis</h2><div id="saltan"></div></div>'}
   <div class="card" id="fatan-card" style="display:none"><h2>Fat analysis</h2><div id="fatan"></div></div>
   <div class="card" id="method-card"><h2>Method ${r.ai_fill && r.ai_fill.method ? AIF.mark(r.ai_fill.method) + ' <span class="muted" style="text-transform:none;font-weight:400">filled in by the AI, not yet checked</span>' : ''}</h2><div class="rich">${run ? '<ol class="s0" start="0"><li id="mise-li"><label class="stp" title="Ticks itself when every ingredient is ticked. Click it to tick (or untick) every ingredient at once."><input type="checkbox" id="mise-cb"' + (savedView ? ' disabled' : '') + '><span><span class="stt"><b>Mise en place.</b> Weigh out every ingredient and have it ready: tick each one in the Ingredients table above.</span> <span class="stts" id="mise-ts"></span></span></label></li></ol>' : '<ol class="s0" start="0"><li><b>Mise en place.</b> Weigh out every ingredient and have it ready (see the ingredients above).</li></ol>'}${steps(r.method, run)}</div></div>
+  <div id="ferm-wrap">${FERM.cardHTML(r0, run)}</div>
   <div id="saus-wrap">${sausCardHTML(r0, run)}</div>
   ${r.notes.trim() ? `<div class="card"><h2>Notes</h2><div class="rich">${rich(r.notes)}</div></div>` : ''}
   ${DP.viewHtml(r0)}
@@ -358,7 +359,8 @@ function renderEditor() {
     <div class="row-inline bookpick"><label class="f" style="flex:1;min-width:220px">Book (from your Library)<select id="e-book"></select></label><label class="f" style="width:120px">Page<input id="e-page" value="${esc(d.page || '')}" placeholder="e.g. 112"></label></div>
     ${sa ? `<label class="f">Salt rule<select id="e-class">
       <option value="fresh" ${d.salt_class === 'fresh' ? 'selected' : ''}>Fresh sausage (${targets().fresh.join('–')}%)</option>
-      <option value="cured" ${d.salt_class === 'cured' ? 'selected' : ''}>Cured / smoked (${targets().cured.join('–')}%)</option>
+      <option value="cured" ${FERM.classOf(d) === 'cured' ? 'selected' : ''}>Cured / smoked (${targets().cured.join('–')}%)</option>
+      <option value="dry" ${FERM.classOf(d) === 'dry' ? 'selected' : ''}>Dry-fermented, eaten raw (${targets().dry.join('–')}%)</option>
       <option value="none" ${d.salt_class === 'none' ? 'selected' : ''}>No salt rule</option></select></label>
     <label class="f">Salt measured against<select id="e-basis">
       <option value="meat" ${d.salt_basis === 'meat' ? 'selected' : ''}>Meat + fat only</option>
@@ -397,7 +399,7 @@ function renderEditor() {
   $('#e-name').oninput = e => { d.name = e.target.value; mark(); };
   $('#e-cat').onchange = e => { if (d.ai_fill) delete d.ai_fill.category; if (e.target.value === '__new') { $('#e-cat-new').hidden = false; $('#e-cat-new').focus(); d.category = ''; } else { $('#e-cat-new').hidden = true; d.category = e.target.value; } mark(); };
   $('#e-cat-new').oninput = e => { d.category = e.target.value; mark(); };
-  if ($('#e-class')) { $('#e-class').onchange = e => { d.salt_class = e.target.value; mark(); }; $('#e-basis').onchange = e => { d.salt_basis = e.target.value; mark(); }; }
+  if ($('#e-class')) { $('#e-class').onchange = e => { d.salt_class = e.target.value; d.salt_class_set = true; mark(); }; $('#e-basis').onchange = e => { d.salt_basis = e.target.value; mark(); }; }
   $('#e-src').oninput = e => { d.source = e.target.value; mark(); };
   Library.bindBookPick($('#e-book'), d, mark); $('#e-page').oninput = e => { d.page = e.target.value.trim(); mark(); };
   $('#e-srcpick').onclick = () => $('#e-srcfile').click();

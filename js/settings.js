@@ -18,6 +18,8 @@ function renderSettings() {
       <label class="f">Fresh sausage: to<input id="t-f1" type="number" step="0.05" value="${tg.fresh[1]}"></label>
       <label class="f">Cured / smoked: from<input id="t-c0" type="number" step="0.05" value="${tg.cured[0]}"></label>
       <label class="f">Cured / smoked: to<input id="t-c1" type="number" step="0.05" value="${tg.cured[1]}"></label>
+      <label class="f">Dry-fermented: from<input id="t-d0" type="number" step="0.05" value="${tg.dry[0]}"></label>
+      <label class="f">Dry-fermented: to<input id="t-d1" type="number" step="0.05" value="${tg.dry[1]}"></label>
     </div></div>
   <div class="card"><h2>Salt targets for the other tabs (g of salt per 100 g of food)</h2>
     <p class="help">Used for the salt analysis on every tab except Sausage. The defaults follow UK traffic-light food labelling: <b>low</b> is 0.3 g or less per 100 g, <b>high</b> is more than 1.5 g per 100 g, and anything between is medium. Give a tab its own limits if its food is naturally salty (cheese, brines, seasoning mixes); leave a box empty to use the default.</p>
@@ -133,8 +135,8 @@ function renderSettings() {
   $('#cu-grid').onclick = e => { const b = e.target.closest('[data-cd]'); if (b) { delete cu[b.dataset.cd]; cg(); } };
   $('#cu-add').onclick = () => { cu['unit' + (Object.keys(cu).length + 1)] = 1; cg(); };
   $('#st-save').onclick = async () => {
-    const f0 = +$('#t-f0').value, f1 = +$('#t-f1').value, c0 = +$('#t-c0').value, c1 = +$('#t-c1').value;
-    if (!(f0 > 0 && f1 >= f0 && c0 > 0 && c1 >= c0)) { toast('Each “to” value must be at least its “from” value', true); return; }
+    const f0 = +$('#t-f0').value, f1 = +$('#t-f1').value, c0 = +$('#t-c0').value, c1 = +$('#t-c1').value, d0 = +$('#t-d0').value, d1 = +$('#t-d1').value;
+    if (!(f0 > 0 && f1 >= f0 && c0 > 0 && c1 >= c0 && d0 > 0 && d1 >= d0)) { toast('Each “to” value must be at least its “from” value', true); return; }
     const ol = +$('#o-low').value, oh = +$('#o-high').value; if (!(ol >= 0 && oh >= ol)) { toast('For the other tabs, “High above” must be at least “Low up to”', true); return; }
     const ot = { low: ol, high: oh, tabs: {} };
     $$('.o-tl').forEach(el => { const tab = el.dataset.tab, lo = el.value.trim(), hi = $('.o-th[data-tab="' + tab + '"]').value.trim(); if (lo !== '' || hi !== '') ot.tabs[tab] = [lo === '' ? null : +lo, hi === '' ? null : +hi]; });
@@ -142,7 +144,7 @@ function renderSettings() {
     const ft = { low: fl, high: fh, tabs: {} };
     $$('.f-tl').forEach(el => { const tab = el.dataset.tab, lo = el.value.trim(), hi = $('.f-th[data-tab="' + tab + '"]').value.trim(); if (lo !== '' || hi !== '') ft.tabs[tab] = [lo === '' ? null : +lo, hi === '' ? null : +hi]; });
     const cleanNorms = norms.filter(n => n.match && (n.salt != null || n.each != null || n.fat != null || n.liquid != null));
-    try { await api('PUT', '/api/settings', Object.assign(convPatch(), { salt_targets: { fresh: [f0, f1], cured: [c0, c1] }, units: un, salt_targets_other: ot, fat_targets: ft, ingredient_norms: cleanNorms, norms_version: NORMS_VERSION, meat_words_extra: $('#mw-extra').value.trim(), count_units: cu, upf_flags: flags.filter(x => String(x.kw || '').trim()) })); await load(); render(); toast('Settings saved'); } catch (e) { toast(e.message, true); }
+    try { await api('PUT', '/api/settings', Object.assign(convPatch(), { salt_targets: { fresh: [f0, f1], cured: [c0, c1], dry: [d0, d1] }, units: un, salt_targets_other: ot, fat_targets: ft, ingredient_norms: cleanNorms, norms_version: NORMS_VERSION, meat_words_extra: $('#mw-extra').value.trim(), count_units: cu, upf_flags: flags.filter(x => String(x.kw || '').trim()) })); await load(); render(); toast('Settings saved'); } catch (e) { toast(e.message, true); }
   };
   drawTabsCard(); drawCatsCard(); { const mc = $('#mains-card'); if (mc) { mc.innerHTML = FB.settingsCard(); FB.bindSettingsCard(mc); } }
   const stNow = () => { const e = $('#sync-now-state'); if (e) e.textContent = ($('#sync') || {}).textContent || ''; }; stNow();
